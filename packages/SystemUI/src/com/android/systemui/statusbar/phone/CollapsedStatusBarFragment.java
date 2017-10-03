@@ -69,6 +69,7 @@ public class CollapsedStatusBarFragment extends Fragment implements CommandQueue
     private DarkIconManager mDarkIconManager;
     private View mOperatorNameFrame;
     private View mLogoImage;
+    private View mBatteryBar;
     private CommandQueue mCommandQueue;
 
     private SignalCallback mSignalCallback = new SignalCallback() {
@@ -109,6 +110,7 @@ public class CollapsedStatusBarFragment extends Fragment implements CommandQueue
         mNetworkTrafficHolder = mStatusBar.findViewById(R.id.network_traffic_holder);
         mClockView = mStatusBar.findViewById(R.id.clock);
         mLogoImage = mStatusBar.findViewById(R.id.statusbar_logo);
+        mBatteryBar = mStatusBar.findViewById(R.id.battery_bar);
         showSystemIconArea(false);
         showClock(false);
         initEmergencyCryptkeeperText();
@@ -252,11 +254,13 @@ public class CollapsedStatusBarFragment extends Fragment implements CommandQueue
     }
 
     public void hideSystemIconArea(boolean animate) {
+        animateHide(mBatteryBar, animate);
         animateHide(mSystemIconArea, animate);
         animateHide(mNetworkTrafficHolder, animate);
     }
 
     public void showSystemIconArea(boolean animate) {
+        animateShow(mBatteryBar, animate);
         animateShow(mSystemIconArea, animate);
         animateShow(mNetworkTrafficHolder, animate);
     }
