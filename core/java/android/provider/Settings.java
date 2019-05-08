@@ -4860,6 +4860,15 @@ public final class Settings {
         public static final Validator STATUSBAR_BATTERY_BAR_ENABLE_CHARGING_COLOR_VALIDATOR =
                 BOOLEAN_VALIDATOR;
 
+         /**
+         * Swipe to screenshot
+         * @hide
+         */
+        public static final String SWIPE_TO_SCREENSHOT = "swipe_to_screenshot";
+
+        /** @hide */
+        public static final Validator SWIPE_TO_SCREENSHOT_VALIDATOR = BOOLEAN_VALIDATOR;
+
         /**
          * @hide
          */
@@ -5109,6 +5118,7 @@ public final class Settings {
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_ENABLE_CHARGING_COLOR);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_BLEND_COLOR);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE);
+            PRIVATE_SETTINGS.add(SWIPE_TO_SCREENSHOT);
         }
 
         /**
@@ -5246,6 +5256,7 @@ public final class Settings {
                     STATUSBAR_BATTERY_BAR_BLEND_COLOR_VALIDATOR);
             VALIDATORS.put(STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE,
                     STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE_VALIDATOR);
+            VALIDATORS.put(SWIPE_TO_SCREENSHOT, SWIPE_TO_SCREENSHOT_VALIDATOR);
         }
 
         /**
