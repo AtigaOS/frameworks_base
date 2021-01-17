@@ -45,6 +45,7 @@ public class PixelPropsUtils {
         propsToChange.put("DEVICE", "coral");
         propsToChange.put("PRODUCT", "coral");
         propsToChange.put("MODEL", "Pixel 4 XL");
+        propsToChange.put("FINGERPRINT", "google/coral/coral:10/QQ3A.200805.001/6578210:user/release-keys");
     }
 
     public static void setProps(String packageName) {
