@@ -26,11 +26,14 @@ import android.graphics.Color;
 import android.graphics.drawable.Animatable2;
 import android.graphics.drawable.Animatable2.AnimationCallback;
 import android.graphics.drawable.Drawable;
+import android.service.quicksettings.Tile;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
 
+import com.android.systemui.Dependency;
 import com.android.systemui.R;
+import com.android.systemui.monet.SystemMonetController;
 import com.android.systemui.plugins.qs.QSIconView;
 import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.qs.QSTile.State;
@@ -169,6 +172,10 @@ public class QSIconViewImpl extends QSIconView {
     }
 
     protected int getColor(int state) {
+        if (state == Tile.STATE_ACTIVE) {
+            return Dependency.get(SystemMonetController.class)
+                    .getActiveForeground(getColorForState(getContext(), state));
+        }
         return getColorForState(getContext(), state);
     }
 

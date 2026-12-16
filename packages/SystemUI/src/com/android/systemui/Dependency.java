@@ -38,6 +38,7 @@ import com.android.systemui.dock.DockManager;
 import com.android.systemui.fragments.FragmentService;
 import com.android.systemui.keyguard.ScreenLifecycle;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
+import com.android.systemui.monet.SystemMonetController;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.DarkIconDispatcher;
 import com.android.systemui.plugins.FalsingManager;
@@ -237,6 +238,7 @@ public class Dependency {
     @Inject Lazy<MetricsLogger> mMetricsLogger;
     @Inject Lazy<AccessibilityManagerWrapper> mAccessibilityManagerWrapper;
     @Inject Lazy<SysuiColorExtractor> mSysuiColorExtractor;
+    @Inject Lazy<SystemMonetController> mSystemMonetController;
     @Inject Lazy<TunablePaddingService> mTunablePaddingService;
     @Inject Lazy<ForegroundServiceController> mForegroundServiceController;
     @Inject Lazy<UiOffloadThread> mUiOffloadThread;
@@ -407,6 +409,8 @@ public class Dependency {
         mProviders.put(AccessibilityManagerWrapper.class, mAccessibilityManagerWrapper::get);
 
         mProviders.put(SysuiColorExtractor.class, mSysuiColorExtractor::get);
+
+        mProviders.put(SystemMonetController.class, mSystemMonetController::get);
 
         mProviders.put(TunablePaddingService.class, mTunablePaddingService::get);
 

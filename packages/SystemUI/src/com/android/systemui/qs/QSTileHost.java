@@ -35,6 +35,7 @@ import com.android.systemui.DumpController;
 import com.android.systemui.Dumpable;
 import com.android.systemui.R;
 import com.android.systemui.SysUiServiceProvider;
+import com.android.systemui.monet.SystemMonetController;
 import com.android.systemui.plugins.PluginListener;
 import com.android.systemui.plugins.qs.QSFactory;
 import com.android.systemui.plugins.qs.QSTile;
@@ -97,7 +98,8 @@ public class QSTileHost implements QSHost, Tunable, PluginListener<QSFactory>, D
             PluginManager pluginManager,
             TunerService tunerService,
             Provider<AutoTileManager> autoTiles,
-            DumpController dumpController) {
+            DumpController dumpController,
+            SystemMonetController monetController) {
         mIconController = iconController;
         mContext = context;
         mTunerService = tunerService;
@@ -110,6 +112,7 @@ public class QSTileHost implements QSHost, Tunable, PluginListener<QSFactory>, D
         mQsFactories.add(defaultFactory);
         pluginManager.addPluginListener(this, QSFactory.class, true);
         mDumpController.addListener(this);
+        monetController.addOnChangedListener(this::recreateTiles);
 
         mainHandler.post(() -> {
             // This is technically a hack to avoid circular dependency of
@@ -209,6 +212,19 @@ public class QSTileHost implements QSHost, Tunable, PluginListener<QSFactory>, D
 
     public int indexOf(String spec) {
         return mTileSpecs.indexOf(spec);
+    }
+
+    private void recreateTiles() {
+        final String value = mTunerService.getValue(TILES_SETTING);
+        for (QSTile tile : mTiles.values()) {
+            if (tile != null) {
+                tile.destroy();
+            }
+        }
+        mTiles.clear();
+        mTileSpecs.clear();
+        mCurrentUser = -1;
+        onTuningChanged(TILES_SETTING, value == null ? "" : value);
     }
 
     @Override

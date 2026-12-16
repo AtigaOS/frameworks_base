@@ -32,6 +32,7 @@ import android.testing.TestableLooper.RunWithLooper;
 
 import com.android.systemui.DumpController;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.monet.SystemMonetController;
 import com.android.systemui.qs.QSTileHost;
 import com.android.systemui.qs.tileimpl.QSFactoryImpl;
 import com.android.systemui.shared.plugins.PluginManager;
@@ -70,7 +71,8 @@ public class TileServicesTest extends SysuiTestCase {
                 mock(PluginManager.class),
                 mock(TunerService.class),
                 () -> mock(AutoTileManager.class),
-                mock(DumpController.class));
+                mock(DumpController.class),
+                mock(SystemMonetController.class));
         mTileService = new TestTileServices(host, Looper.getMainLooper());
     }
 
