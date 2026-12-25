@@ -4766,6 +4766,15 @@ public final class Settings {
         public static final Validator STATUS_BAR_LOGO_VALIDATOR = BOOLEAN_VALIDATOR;
 
         /**
+         * Whether to show the battery monitor notification
+         * @hide
+         */
+        public static final String BATTERY_MONITOR_NOTIFICATION = "battery_monitor_notification";
+
+        /** @hide */
+        public static final Validator BATTERY_MONITOR_NOTIFICATION_VALIDATOR = BOOLEAN_VALIDATOR;
+
+        /**
          * Whether to show the battery bar
          * @hide
          */
@@ -5079,6 +5088,7 @@ public final class Settings {
             PRIVATE_SETTINGS.add(HIGH_TOUCH_SENSITIVITY_ENABLE);
             PRIVATE_SETTINGS.add(FOD_GESTURE);
             PRIVATE_SETTINGS.add(STATUS_BAR_LOGO);
+            PRIVATE_SETTINGS.add(BATTERY_MONITOR_NOTIFICATION);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_COLOR);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_THICKNESS);
@@ -5208,6 +5218,7 @@ public final class Settings {
             VALIDATORS.put(HIGH_TOUCH_SENSITIVITY_ENABLE, HIGH_TOUCH_SENSITIVITY_ENABLE_VALIDATOR);
             VALIDATORS.put(FOD_GESTURE, FOD_GESTURE_VALIDATOR);
             VALIDATORS.put(STATUS_BAR_LOGO, STATUS_BAR_LOGO_VALIDATOR);
+            VALIDATORS.put(BATTERY_MONITOR_NOTIFICATION, BATTERY_MONITOR_NOTIFICATION_VALIDATOR);
             VALIDATORS.put(STATUSBAR_BATTERY_BAR, STATUSBAR_BATTERY_BAR_VALIDATOR);
             VALIDATORS.put(STATUSBAR_BATTERY_BAR_COLOR, STATUSBAR_BATTERY_BAR_COLOR_VALIDATOR);
             VALIDATORS.put(STATUSBAR_BATTERY_BAR_THICKNESS,

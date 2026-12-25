@@ -2281,6 +2281,8 @@
     <string name="notification_channel_alerts">Alerts</string>
     <!-- Title for the notification channel for battery warnings (i.e. < 15%). [CHAR LIMIT=NONE] -->
     <string name="notification_channel_battery">Battery</string>
+    <!-- Title for the notification channel for the battery monitor notification. [CHAR LIMIT=NONE] -->
+    <string name="notification_channel_battery_monitor">Battery monitor</string>
     <!-- Title for the notification channel dedicated to screenshot progress. [CHAR LIMIT=NONE] -->
     <string name="notification_channel_screenshot">Screenshots</string>
     <!-- Title for the notification channel for miscellaneous notices. [CHAR LIMIT=NONE] -->

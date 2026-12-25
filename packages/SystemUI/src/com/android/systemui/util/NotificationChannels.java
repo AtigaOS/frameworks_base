@@ -36,6 +36,7 @@ public class NotificationChannels extends SystemUI {
     public static String STORAGE     = "DSK";
     public static String TVPIP       = "TPP";
     public static String BATTERY     = "BAT";
+    public static String BATTERY_MONITOR = "ATB";
     public static String HINTS       = "HNT";
 
     public static void createAll(Context context) {
@@ -74,6 +75,14 @@ public class NotificationChannels extends SystemUI {
                 NotificationManager.IMPORTANCE_DEFAULT);
         // No need to bypass DND.
 
+        final NotificationChannel batteryMonitor = new NotificationChannel(
+                BATTERY_MONITOR,
+                context.getString(R.string.notification_channel_battery_monitor),
+                NotificationManager.IMPORTANCE_LOW);
+        batteryMonitor.setShowBadge(false);
+        batteryMonitor.setSound(null, null);
+        batteryMonitor.enableVibration(false);
+
         nm.createNotificationChannels(Arrays.asList(
                 alerts,
                 general,
@@ -82,7 +91,8 @@ public class NotificationChannels extends SystemUI {
                         context.getString(R.string.notification_channel_screenshot),
                         nm.getNotificationChannel(SCREENSHOTS_LEGACY)),
                 batteryChannel,
-                hint
+                hint,
+                batteryMonitor
         ));
 
         // Delete older SS channel if present.
