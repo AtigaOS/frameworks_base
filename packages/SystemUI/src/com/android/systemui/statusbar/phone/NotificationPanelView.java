@@ -42,6 +42,7 @@ import android.graphics.Region;
 import android.hardware.biometrics.BiometricSourceType;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.MathUtils;
@@ -100,6 +101,7 @@ import com.android.systemui.statusbar.policy.KeyguardMonitor;
 import com.android.systemui.statusbar.policy.KeyguardUserSwitcher;
 import com.android.systemui.statusbar.policy.OnHeadsUpChangedListener;
 import com.android.systemui.statusbar.policy.ZenModeController;
+import com.android.systemui.tuner.TunerService;
 import com.android.systemui.util.InjectionInflationController;
 
 import java.io.FileDescriptor;
@@ -119,7 +121,10 @@ public class NotificationPanelView extends PanelView implements
         OnHeadsUpChangedListener, QS.HeightListener, ZenModeController.Callback,
         ConfigurationController.ConfigurationListener, StateListener,
         PulseExpansionHandler.ExpansionCallback, DynamicPrivacyController.Listener,
-        NotificationWakeUpCoordinator.WakeUpListener {
+        NotificationWakeUpCoordinator.WakeUpListener, TunerService.Tunable {
+
+    private static final String STATUS_BAR_SIDE_PULLDOWN =
+            "system:" + Settings.System.STATUS_BAR_SIDE_PULLDOWN;
 
     private static final boolean DEBUG = false;
 
@@ -288,6 +293,8 @@ public class NotificationPanelView extends PanelView implements
     // Used for two finger gesture as well as accessibility shortcut to QS.
     private boolean mQsExpandImmediate;
     private boolean mTwoFingerQsExpandPossible;
+    private boolean mSidePulldownEnabled;
+    private boolean mOpenQsFromSide;
 
     /**
      * If we are in a panel collapsing motion, we reset scrollY of our scroll view but still
@@ -542,6 +549,7 @@ public class NotificationPanelView extends PanelView implements
         Dependency.get(ZenModeController.class).addCallback(this);
         Dependency.get(ConfigurationController.class).addCallback(this);
         mUpdateMonitor.registerCallback(mKeyguardUpdateCallback);
+        Dependency.get(TunerService.class).addTunable(this, STATUS_BAR_SIDE_PULLDOWN);
         // Theme might have changed between inflating this view and attaching it to the window, so
         // force a call to onThemeChanged
         onThemeChanged();
@@ -554,7 +562,21 @@ public class NotificationPanelView extends PanelView implements
         Dependency.get(StatusBarStateController.class).removeCallback(this);
         Dependency.get(ZenModeController.class).removeCallback(this);
         Dependency.get(ConfigurationController.class).removeCallback(this);
+        Dependency.get(TunerService.class).removeTunable(this);
         mUpdateMonitor.removeCallback(mKeyguardUpdateCallback);
+    }
+
+    @Override
+    public void onTuningChanged(String key, String newValue) {
+        if (STATUS_BAR_SIDE_PULLDOWN.equals(key)) {
+            mSidePulldownEnabled = TunerService.parseIntegerSwitch(newValue, false);
+        }
+    }
+
+    private boolean isSidePulldownQsSide(float x) {
+        final boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        final float half = getWidth() / 2f;
+        return rtl ? x < half : x >= half;
     }
 
     @Override
@@ -1301,10 +1323,14 @@ public class NotificationPanelView extends PanelView implements
         }
         if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
             mConflictingQsExpansionGesture = false;
+            mOpenQsFromSide = false;
         }
         if (action == MotionEvent.ACTION_DOWN && isFullyCollapsed()
                 && mQsExpansionEnabled) {
             mTwoFingerQsExpandPossible = true;
+            mOpenQsFromSide = mSidePulldownEnabled
+                    && mBarState == StatusBarState.SHADE
+                    && isSidePulldownQsSide(event.getX());
         }
         if (mTwoFingerQsExpandPossible && isOpenQsEvent(event)
                 && event.getY(event.getActionIndex()) < mStatusBarMinHeight) {
@@ -2432,6 +2458,14 @@ public class NotificationPanelView extends PanelView implements
         if (mQsFullyExpanded) {
             mQsExpandImmediate = true;
             mNotificationStackScroller.setShouldShowShelfOnly(true);
+        }
+        if (mOpenQsFromSide) {
+            mOpenQsFromSide = false;
+            MetricsLogger.count(mContext, COUNTER_PANEL_OPEN_QS, 1);
+            mQsExpandImmediate = true;
+            mNotificationStackScroller.setShouldShowShelfOnly(true);
+            requestPanelHeightUpdate();
+            setListening(true);
         }
         if (mBarState == StatusBarState.KEYGUARD
                 || mBarState == StatusBarState.SHADE_LOCKED) {
