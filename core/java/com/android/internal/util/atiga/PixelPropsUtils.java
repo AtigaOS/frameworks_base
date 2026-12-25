@@ -19,10 +19,16 @@ import android.os.Build;
 import android.os.SystemProperties;
 import android.util.Log;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +38,7 @@ public class PixelPropsUtils {
     private static final boolean DEBUG = false;
 
     private static final String PIXEL_PROPS_PROP = "persist.sys.atiga.pixelprops";
+    private static final String PROPS_JSON_PATH = "/data/spoofing/props.json";
 
     private static final Map<String, Object> propsToChange;
     private static final Map<String, Object> propsToChangePixelXL;
@@ -102,7 +109,7 @@ public class PixelPropsUtils {
             if (DEBUG){
                 Log.d(TAG, "Defining props for: " + packageName);
             }
-            for (Map.Entry<String, Object> prop : propsToChange.entrySet()) {
+            for (Map.Entry<String, Object> prop : getProps("default", propsToChange).entrySet()) {
                 String key = prop.getKey();
                 Object value = prop.getValue();
                 // Don't set model if gms
@@ -116,7 +123,7 @@ public class PixelPropsUtils {
             if (DEBUG){
                 Log.d(TAG, "Defining props for: " + packageName);
             }
-            for (Map.Entry<String, Object> prop : propsToChangePixelXL.entrySet()) {
+            for (Map.Entry<String, Object> prop : getProps("pixel_xl", propsToChangePixelXL).entrySet()) {
                 String key = prop.getKey();
                 Object value = prop.getValue();
                 setPropValue(key, value);
@@ -126,7 +133,7 @@ public class PixelPropsUtils {
             if (DEBUG){
                 Log.d(TAG, "Defining props for: " + packageName);
             }
-            for (Map.Entry<String, Object> prop : propsToChangePixel3XL.entrySet()) {
+            for (Map.Entry<String, Object> prop : getProps("pixel_3_xl", propsToChangePixel3XL).entrySet()) {
                 String key = prop.getKey();
                 Object value = prop.getValue();
                 setPropValue(key, value);
@@ -135,6 +142,35 @@ public class PixelPropsUtils {
         // Set proper indexing fingerprint
         if (packageName.equals("com.google.android.settings.intelligence")){
             setPropValue("FINGERPRINT", Build.DATE);
+        }
+    }
+
+    private static Map<String, Object> getProps(String group, Map<String, Object> fallback) {
+        File file = new File(PROPS_JSON_PATH);
+        if (!file.canRead()) {
+            return fallback;
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            StringBuilder builder = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                builder.append(line);
+            }
+            JSONObject root = new JSONObject(builder.toString());
+            JSONObject groupObject = root.optJSONObject(group);
+            if (groupObject == null) {
+                return fallback;
+            }
+            Map<String, Object> result = new HashMap<>(fallback);
+            Iterator<String> keys = groupObject.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                result.put(key, groupObject.getString(key));
+            }
+            return result;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to load props from " + PROPS_JSON_PATH, e);
+            return fallback;
         }
     }
 
