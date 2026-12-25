@@ -79,6 +79,9 @@ public class BatteryMeterView extends LinearLayout implements
     public static final int MODE_OFF = 2;
     public static final int MODE_ESTIMATE = 3;
 
+    public static final int BATTERY_BAR_MODE_HIDE_ALL = 0;
+    public static final int BATTERY_BAR_MODE_PERCENT_ONLY = 1;
+
     private final ThemedBatteryDrawable mDrawable;
     private final String mSlotBattery;
     private final ImageView mBatteryIconView;
@@ -91,6 +94,8 @@ public class BatteryMeterView extends LinearLayout implements
     private int mTextColor;
     private int mLevel;
     private int mShowPercentMode = MODE_DEFAULT;
+    private int mBatteryBarMode = BATTERY_BAR_MODE_HIDE_ALL;
+    private boolean mBatteryBarEnabled;
     private boolean mForceShowPercent;
     private boolean mShowPercentAvailable;
     // Some places may need to show the battery conditionally, and not obey the tuner
@@ -166,7 +171,10 @@ public class BatteryMeterView extends LinearLayout implements
                 getContext().getContentResolver().registerContentObserver(
                         Settings.System.getUriFor(SHOW_BATTERY_PERCENT), false, mSettingObserver,
                         newUserId);
-                updateShowPercent();
+                getContext().getContentResolver().registerContentObserver(
+                        Settings.System.getUriFor(Settings.System.STATUSBAR_BATTERY_BAR),
+                        false, mSettingObserver, newUserId);
+                updateBatteryBarVisibility();
             }
         };
 
@@ -205,6 +213,25 @@ public class BatteryMeterView extends LinearLayout implements
      */
     public void setPercentShowMode(@BatteryPercentMode int mode) {
         mShowPercentMode = mode;
+        updateShowPercent();
+    }
+
+    public void setBatteryBarMode(int mode) {
+        mBatteryBarMode = mode;
+        updateBatteryBarVisibility();
+    }
+
+    private void updateBatteryBarVisibility() {
+        mBatteryBarEnabled = Settings.System.getIntForUser(
+                getContext().getContentResolver(),
+                Settings.System.STATUSBAR_BATTERY_BAR, 0, mUser) != 0;
+        if (mBatteryBarMode == BATTERY_BAR_MODE_PERCENT_ONLY) {
+            setVisibility(VISIBLE);
+            mBatteryIconView.setVisibility(mBatteryBarEnabled ? GONE : VISIBLE);
+        } else {
+            mBatteryIconView.setVisibility(VISIBLE);
+            setVisibility(mBatteryBarEnabled ? GONE : VISIBLE);
+        }
         updateShowPercent();
     }
 
@@ -302,7 +329,10 @@ public class BatteryMeterView extends LinearLayout implements
         getContext().getContentResolver().registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.BATTERY_ESTIMATES_LAST_UPDATE_TIME),
                 false, mSettingObserver);
-        updateShowPercent();
+        getContext().getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(Settings.System.STATUSBAR_BATTERY_BAR),
+                false, mSettingObserver, mUser);
+        updateBatteryBarVisibility();
         subscribeForTunerUpdates();
         mUserTracker.startTracking();
     }
@@ -357,7 +387,7 @@ public class BatteryMeterView extends LinearLayout implements
 
         if (mBatteryPercentView != null) {
             if (systemSetting && mShowPercentAvailable &&
-                    mShowPercentMode == MODE_ESTIMATE && !mCharging) {
+                    mShowPercentMode == MODE_ESTIMATE && !mCharging && !mBatteryBarEnabled) {
                 mBatteryController.getEstimatedTimeRemainingString((String estimate) -> {
                     if (estimate != null) {
                         mBatteryPercentView.setText(estimate);
@@ -393,7 +423,9 @@ public class BatteryMeterView extends LinearLayout implements
                 SHOW_BATTERY_PERCENT, 0, mUser);
 
         if ((mShowPercentAvailable && systemSetting && mShowPercentMode != MODE_OFF)
-                || mShowPercentMode == MODE_ON || mShowPercentMode == MODE_ESTIMATE) {
+                || mShowPercentMode == MODE_ON || mShowPercentMode == MODE_ESTIMATE
+                || (mBatteryBarEnabled
+                        && mBatteryBarMode == BATTERY_BAR_MODE_PERCENT_ONLY)) {
             if (!showing) {
                 mBatteryPercentView = loadPercentView();
                 if (mPercentageStyleId != 0) { // Only set if specified as attribute
@@ -487,7 +519,7 @@ public class BatteryMeterView extends LinearLayout implements
         @Override
         public void onChange(boolean selfChange, Uri uri) {
             super.onChange(selfChange, uri);
-            updateShowPercent();
+            updateBatteryBarVisibility();
             if (TextUtils.equals(uri.getLastPathSegment(),
                     Settings.Global.BATTERY_ESTIMATES_LAST_UPDATE_TIME)) {
                 // update the text for sure if the estimate in the cache was updated

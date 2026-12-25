@@ -203,6 +203,8 @@ public class QuickStatusBarHeader extends RelativeLayout implements
         // QS will always show the estimate, and BatteryMeterView handles the case where
         // it's unavailable or charging
         mBatteryRemainingIcon.setPercentShowMode(BatteryMeterView.MODE_ESTIMATE);
+        mBatteryRemainingIcon.setBatteryBarMode(
+                BatteryMeterView.BATTERY_BAR_MODE_PERCENT_ONLY);
         mRingerModeTextView.setSelected(true);
         mNextAlarmTextView.setSelected(true);
     }
