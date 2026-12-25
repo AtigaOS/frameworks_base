@@ -94,9 +94,6 @@ import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager;
 import com.android.systemui.statusbar.phone.StatusBarWindowController;
 import com.android.systemui.util.InjectionInflationController;
 
-import lineageos.app.Profile;
-import lineageos.app.ProfileManager;
-
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -208,7 +205,6 @@ public class KeyguardViewMediator extends SystemUI {
 
     private AlarmManager mAlarmManager;
     private AudioManager mAudioManager;
-    private ProfileManager mProfileManager;
     private StatusBarManager mStatusBarManager;
     private final StatusBarWindowController mStatusBarWindowController =
             Dependency.get(StatusBarWindowController.class);
@@ -694,7 +690,6 @@ public class KeyguardViewMediator extends SystemUI {
         mShowKeyguardWakeLock = mPM.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "show keyguard");
         mShowKeyguardWakeLock.setReferenceCounted(false);
 
-        mProfileManager = ProfileManager.getInstance(mContext);
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SHUTDOWN);
         mContext.registerReceiver(mBroadcastReceiver, filter);
@@ -1052,15 +1047,6 @@ public class KeyguardViewMediator extends SystemUI {
         if (mLockPatternUtils.isLockScreenDisabled(userId)) {
             if (DEBUG) Log.d(TAG, "isKeyguardDisabled: keyguard is disabled by setting");
             return true;
-        }
-        if (mProfileManager != null) {
-            Profile profile = mProfileManager.getActiveProfile();
-            if (profile != null) {
-                if (profile.getScreenLockMode().getValue() == Profile.LockMode.DISABLE) {
-                    if (DEBUG) Log.d(TAG, "isKeyguardDisabled: keyguard is disabled by profile");
-                    return true;
-                }
-            }
         }
         return false;
     }
