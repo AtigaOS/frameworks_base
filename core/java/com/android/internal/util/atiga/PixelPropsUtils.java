@@ -38,7 +38,9 @@ public class PixelPropsUtils {
     private static final boolean DEBUG = false;
 
     private static final String PIXEL_PROPS_PROP = "persist.sys.atiga.pixelprops";
-    private static final String PROPS_JSON_PATH = "/data/spoofing/props.json";
+    private static final String PIXEL_PROPS_JSON_PROP = "persist.sys.atiga.pixelprops.json";
+    private static final String PROPS_JSON_DIR = "/data/spoofing";
+    private static final String PROPS_JSON_DEFAULT = "props.json";
 
     private static final Map<String, Object> propsToChange;
     private static final Map<String, Object> propsToChangePixelXL;
@@ -145,8 +147,17 @@ public class PixelPropsUtils {
         }
     }
 
+    private static File getPropsJsonFile() {
+        String name = SystemProperties.get(PIXEL_PROPS_JSON_PROP, PROPS_JSON_DEFAULT);
+        if (name.isEmpty() || name.contains("/") || name.contains("\\")
+                || ".".equals(name) || "..".equals(name)) {
+            name = PROPS_JSON_DEFAULT;
+        }
+        return new File(PROPS_JSON_DIR, name);
+    }
+
     private static Map<String, Object> getProps(String group, Map<String, Object> fallback) {
-        File file = new File(PROPS_JSON_PATH);
+        final File file = getPropsJsonFile();
         if (!file.canRead()) {
             return fallback;
         }
@@ -158,6 +169,9 @@ public class PixelPropsUtils {
             }
             JSONObject root = new JSONObject(builder.toString());
             JSONObject groupObject = root.optJSONObject(group);
+            if (groupObject == null && "default".equals(group)) {
+                groupObject = root;
+            }
             if (groupObject == null) {
                 return fallback;
             }
@@ -165,11 +179,14 @@ public class PixelPropsUtils {
             Iterator<String> keys = groupObject.keys();
             while (keys.hasNext()) {
                 String key = keys.next();
-                result.put(key, groupObject.getString(key));
+                Object value = groupObject.opt(key);
+                if (value instanceof String) {
+                    result.put(key, value);
+                }
             }
             return result;
         } catch (Exception e) {
-            Log.w(TAG, "Failed to load props from " + PROPS_JSON_PATH, e);
+            Log.w(TAG, "Failed to load props from " + file, e);
             return fallback;
         }
     }
