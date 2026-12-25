@@ -31,6 +31,7 @@ import android.widget.TextView;
 import androidx.test.filters.SmallTest;
 
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.atigaos.logo.LogoImage;
 import com.android.systemui.plugins.DarkIconDispatcher;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.HeadsUpStatusBarView;
@@ -86,7 +87,8 @@ public class HeadsUpAppearanceControllerTest extends SysuiTestCase {
                 mPanelView,
                 new View(mContext),
                 mOperatorNameView,
-                new View(mContext));
+                new View(mContext),
+                mock(LogoImage.class));
         mHeadsUpAppearanceController.setAppearFraction(0.0f, 0.0f);
     }
 
@@ -163,7 +165,8 @@ public class HeadsUpAppearanceControllerTest extends SysuiTestCase {
                 mPanelView,
                 new View(mContext),
                 new View(mContext),
-                new View(mContext));
+                new View(mContext),
+                mock(LogoImage.class));
         newController.readFrom(mHeadsUpAppearanceController);
 
         Assert.assertEquals(mHeadsUpAppearanceController.mExpandedHeight,

@@ -26,6 +26,7 @@ import android.view.WindowInsets;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.widget.ViewClippingUtil;
+import com.android.systemui.atigaos.logo.LogoImage;
 import com.android.systemui.Dependency;
 import com.android.systemui.R;
 import com.android.systemui.plugins.DarkIconDispatcher;
@@ -90,6 +91,7 @@ public class HeadsUpAppearanceController implements OnHeadsUpChangedListener,
     private boolean mAnimationsEnabled = true;
     Point mPoint;
     private KeyguardMonitor mKeyguardMonitor;
+    private final LogoImage mLogoImage;
 
 
     public HeadsUpAppearanceController(
@@ -106,7 +108,8 @@ public class HeadsUpAppearanceController implements OnHeadsUpChangedListener,
                 statusbarView.findViewById(R.id.notification_panel),
                 statusbarView.findViewById(R.id.clock),
                 statusbarView.findViewById(R.id.operator_name_frame),
-                statusbarView.findViewById(R.id.centered_icon_area));
+                statusbarView.findViewById(R.id.centered_icon_area),
+                statusbarView.findViewById(R.id.statusbar_logo));
     }
 
     @VisibleForTesting
@@ -121,7 +124,8 @@ public class HeadsUpAppearanceController implements OnHeadsUpChangedListener,
             NotificationPanelView panelView,
             View clockView,
             View operatorNameView,
-            View centeredIconView) {
+            View centeredIconView,
+            LogoImage logoImage) {
         mNotificationIconAreaController = notificationIconAreaController;
         mHeadsUpManager = headsUpManager;
         mHeadsUpManager.addListener(this);
@@ -139,6 +143,7 @@ public class HeadsUpAppearanceController implements OnHeadsUpChangedListener,
         mStackScroller.setHeadsUpAppearanceController(this);
         mClockView = clockView;
         mOperatorNameView = operatorNameView;
+        mLogoImage = logoImage;
         mDarkIconDispatcher = Dependency.get(DarkIconDispatcher.class);
         mDarkIconDispatcher.addDarkReceiver(this);
 
@@ -284,6 +289,9 @@ public class HeadsUpAppearanceController implements OnHeadsUpChangedListener,
                 if (mOperatorNameView != null) {
                     hide(mOperatorNameView, View.INVISIBLE);
                 }
+                if (mLogoImage != null) {
+                    mLogoImage.setVisibility(View.INVISIBLE);
+                }
             } else {
                 show(mClockView);
                 if (mCenteredIconView.getVisibility() != View.GONE) {
@@ -291,6 +299,9 @@ public class HeadsUpAppearanceController implements OnHeadsUpChangedListener,
                 }
                 if (mOperatorNameView != null) {
                     show(mOperatorNameView);
+                }
+                if (mLogoImage != null) {
+                    mLogoImage.updateSettings();
                 }
                 hide(mHeadsUpStatusBarView, View.GONE, () -> {
                     updateParentClipping(true /* shouldClip */);
