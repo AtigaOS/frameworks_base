@@ -16,17 +16,22 @@
 package com.android.internal.util.atiga;
 
 import android.os.Build;
+import android.os.SystemProperties;
 import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class PixelPropsUtils {
 
     private static final String TAG = PixelPropsUtils.class.getSimpleName();
     private static final boolean DEBUG = false;
+
+    private static final String PIXEL_PROPS_PROP = "persist.sys.atiga.pixelprops";
 
     private static final Map<String, Object> propsToChange;
     private static final Map<String, Object> propsToChangePixelXL;
@@ -90,7 +95,7 @@ public class PixelPropsUtils {
     }
 
     public static void setProps(String packageName) {
-        if (packageName == null){
+        if (packageName == null || !SystemProperties.getBoolean(PIXEL_PROPS_PROP, true)){
             return;
         }
         if (Arrays.asList(packagesToChange).contains(packageName)){
@@ -131,6 +136,18 @@ public class PixelPropsUtils {
         if (packageName.equals("com.google.android.settings.intelligence")){
             setPropValue("FINGERPRINT", Build.DATE);
         }
+    }
+
+    /**
+     * Returns all packages whose process identity is spoofed by {@link #setProps(String)}.
+     */
+    public static List<String> getSpoofedPackages() {
+        List<String> packages = new ArrayList<>();
+        packages.addAll(Arrays.asList(packagesToChange));
+        packages.addAll(Arrays.asList(packagesToChangePixelXL));
+        packages.addAll(Arrays.asList(packagesToChangePixel3XL));
+        packages.add("com.google.android.settings.intelligence");
+        return packages;
     }
 
     private static void setPropValue(String key, Object value){
