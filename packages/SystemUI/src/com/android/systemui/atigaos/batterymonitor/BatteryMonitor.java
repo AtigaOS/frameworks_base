@@ -82,6 +82,7 @@ public class BatteryMonitor extends SystemUI {
     private int mTempTenths;
     private int mCurrentUa = Integer.MIN_VALUE;
     private boolean mPluggedIn;
+    private long mLastPersistedDeepSleepMin = -1;
 
     private final Runnable mUpdateRunnable = new Runnable() {
         @Override
@@ -188,6 +189,10 @@ public class BatteryMonitor extends SystemUI {
         }
         mNotificationManager.cancelAsUser(TAG, NOTIFICATION_ID, UserHandle.ALL);
         mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
+        mLastPersistedDeepSleepMin = -1;
+        Settings.System.putLongForUser(mContext.getContentResolver(),
+                Settings.System.BATTERY_MONITOR_DEEP_SLEEP, -1,
+                ActivityManager.getCurrentUser());
     }
 
     private void registerReceivers() {
@@ -234,6 +239,7 @@ public class BatteryMonitor extends SystemUI {
             awakeMs = totalMs;
         }
         final long deepSleepMs = Math.max(0, totalMs - awakeMs);
+        persistDeepSleep(deepSleepMs);
         long screenOnMs = mScreenOnMs
                 + (mScreenOn ? Math.max(0, nowElapsed - mScreenOnStart) : 0);
         if (screenOnMs > totalMs) {
@@ -303,6 +309,17 @@ public class BatteryMonitor extends SystemUI {
                 UserHandle.ALL);
 
         persistState(nowElapsed, screenOnMs);
+    }
+
+    private void persistDeepSleep(long deepSleepMs) {
+        final long minutes = deepSleepMs / 60000;
+        if (minutes == mLastPersistedDeepSleepMin) {
+            return;
+        }
+        mLastPersistedDeepSleepMin = minutes;
+        Settings.System.putLongForUser(mContext.getContentResolver(),
+                Settings.System.BATTERY_MONITOR_DEEP_SLEEP, deepSleepMs,
+                ActivityManager.getCurrentUser());
     }
 
     private int readCurrent() {

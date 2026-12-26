@@ -4775,6 +4775,15 @@ public final class Settings {
         public static final Validator BATTERY_MONITOR_NOTIFICATION_VALIDATOR = BOOLEAN_VALIDATOR;
 
         /**
+         * Deep sleep time tracked by the battery monitor, in milliseconds
+         * @hide
+         */
+        public static final String BATTERY_MONITOR_DEEP_SLEEP = "battery_monitor_deep_sleep";
+
+        /** @hide */
+        public static final Validator BATTERY_MONITOR_DEEP_SLEEP_VALIDATOR = ANY_STRING_VALIDATOR;
+
+        /**
          * Whether side pulldown is enabled: left side opens notifications, right side opens QS
          * @hide
          */
@@ -5107,6 +5116,7 @@ public final class Settings {
             PRIVATE_SETTINGS.add(FOD_GESTURE);
             PRIVATE_SETTINGS.add(STATUS_BAR_LOGO);
             PRIVATE_SETTINGS.add(BATTERY_MONITOR_NOTIFICATION);
+            PRIVATE_SETTINGS.add(BATTERY_MONITOR_DEEP_SLEEP);
             PRIVATE_SETTINGS.add(STATUS_BAR_SIDE_PULLDOWN);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_COLOR);
@@ -5239,6 +5249,7 @@ public final class Settings {
             VALIDATORS.put(FOD_GESTURE, FOD_GESTURE_VALIDATOR);
             VALIDATORS.put(STATUS_BAR_LOGO, STATUS_BAR_LOGO_VALIDATOR);
             VALIDATORS.put(BATTERY_MONITOR_NOTIFICATION, BATTERY_MONITOR_NOTIFICATION_VALIDATOR);
+            VALIDATORS.put(BATTERY_MONITOR_DEEP_SLEEP, BATTERY_MONITOR_DEEP_SLEEP_VALIDATOR);
             VALIDATORS.put(STATUS_BAR_SIDE_PULLDOWN, STATUS_BAR_SIDE_PULLDOWN_VALIDATOR);
             VALIDATORS.put(STATUSBAR_BATTERY_BAR, STATUSBAR_BATTERY_BAR_VALIDATOR);
             VALIDATORS.put(STATUSBAR_BATTERY_BAR_COLOR, STATUSBAR_BATTERY_BAR_COLOR_VALIDATOR);
