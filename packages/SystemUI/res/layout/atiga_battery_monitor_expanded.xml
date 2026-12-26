@@ -30,43 +30,47 @@
         android:singleLine="true"
         android:ellipsize="end"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="14sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/battery_monitor_drain"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="4dp"
+        android:paddingTop="6dp"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/battery_monitor_screen_on"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingTop="4dp"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/battery_monitor_screen_off"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingTop="4dp"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/battery_monitor_deep_sleep"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingTop="4dp"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/battery_monitor_awake"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingTop="4dp"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
 </LinearLayout>

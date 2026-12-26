@@ -101,6 +101,7 @@ import com.android.systemui.statusbar.phone.NotificationGroupManager;
 import com.android.systemui.statusbar.phone.StatusBar;
 import com.android.systemui.statusbar.policy.HeadsUpManager;
 import com.android.systemui.statusbar.policy.InflatedSmartReplies.SmartRepliesAndActions;
+import com.android.systemui.util.NotificationChannels;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -650,8 +651,13 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         boolean isMediaLayout = expandedView != null
                 && expandedView.findViewById(com.android.internal.R.id.media_actions) != null;
         boolean showCompactMediaSeekbar = mMediaManager.getShowCompactMediaSeekbar();
+        boolean batteryMonitor = mStatusBarNotification != null
+                && NotificationChannels.BATTERY_MONITOR.equals(
+                        mStatusBarNotification.getNotification().getChannelId());
 
-        if (customView && beforeP && !mIsSummaryWithChildren) {
+        if (batteryMonitor) {
+            minHeight = mNotificationMaxHeight;
+        } else if (customView && beforeP && !mIsSummaryWithChildren) {
             minHeight = beforeN ? mNotificationMinHeightBeforeN : mNotificationMinHeightBeforeP;
         } else if (isMediaLayout && showCompactMediaSeekbar) {
             minHeight = mNotificationMinHeightMedia;

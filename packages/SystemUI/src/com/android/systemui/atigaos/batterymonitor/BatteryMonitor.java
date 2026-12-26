@@ -276,26 +276,21 @@ public class BatteryMonitor extends SystemUI {
                 "Awake: %s (%d%%)",
                 formatDuration(awakeMs), percentOf(awakeMs, totalMs));
 
-        final RemoteViews collapsed = new RemoteViews(mContext.getPackageName(),
-                R.layout.atiga_battery_monitor_collapsed);
-        collapsed.setTextViewText(R.id.battery_monitor_header, header);
-
-        final RemoteViews expanded = new RemoteViews(mContext.getPackageName(),
+        final RemoteViews content = new RemoteViews(mContext.getPackageName(),
                 R.layout.atiga_battery_monitor_expanded);
-        expanded.setTextViewText(R.id.battery_monitor_header, header);
-        expanded.setTextViewText(R.id.battery_monitor_drain, drain);
-        expanded.setTextViewText(R.id.battery_monitor_screen_on, screenOn);
-        expanded.setTextViewText(R.id.battery_monitor_screen_off, screenOff);
-        expanded.setTextViewText(R.id.battery_monitor_deep_sleep, deepSleep);
-        expanded.setTextViewText(R.id.battery_monitor_awake, awake);
+        content.setTextViewText(R.id.battery_monitor_header, header);
+        content.setTextViewText(R.id.battery_monitor_drain, drain);
+        content.setTextViewText(R.id.battery_monitor_screen_on, screenOn);
+        content.setTextViewText(R.id.battery_monitor_screen_off, screenOff);
+        content.setTextViewText(R.id.battery_monitor_deep_sleep, deepSleep);
+        content.setTextViewText(R.id.battery_monitor_awake, awake);
 
         final Notification.Builder builder =
                 new Notification.Builder(mContext, NotificationChannels.BATTERY_MONITOR)
                         .setSmallIcon(createPercentIcon(batteryPct))
                         .setContentTitle(header)
                         .setContentText(drain)
-                        .setCustomContentView(collapsed)
-                        .setCustomBigContentView(expanded)
+                        .setCustomContentView(content)
                         .setOngoing(true)
                         .setAutoCancel(false)
                         .setOnlyAlertOnce(true)
