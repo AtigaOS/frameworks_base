@@ -475,7 +475,6 @@ public class SyntheticPasswordManager {
         if (pwd.pinLength != pinLength) {
             pwd.pinLength = pinLength;
             saveState(PASSWORD_DATA_NAME, pwd.toBytes(), handle, userId);
-            syncState(userId);
         }
         return true;
     }
