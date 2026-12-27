@@ -21,6 +21,7 @@ import static com.android.internal.widget.LockPatternUtils.EscrowTokenStateChang
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.PasswordMetrics;
 import android.content.Context;
 import android.content.pm.UserInfo;
 import android.hardware.weaver.V1_0.IWeaver;
@@ -225,13 +226,19 @@ public class SyntheticPasswordManager {
         // For GateKeeper-based credential, this is the password handle returned by GK,
         // for weaver-based credential, this is empty.
         public byte[] passwordHandle;
+        /**
+         * PIN length, only stored when auto-confirm unlock is enabled, otherwise this field
+         * contains PIN_LENGTH_UNAVAILABLE.
+         */
+        public int pinLength = LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
 
-        public static PasswordData create(int passwordType) {
+        public static PasswordData create(int passwordType, int pinLength) {
             PasswordData result = new PasswordData();
             result.scryptN = PASSWORD_SCRYPT_N;
             result.scryptR = PASSWORD_SCRYPT_R;
             result.scryptP = PASSWORD_SCRYPT_P;
             result.passwordType = passwordType;
+            result.pinLength = pinLength;
             result.salt = secureRandom(PASSWORD_SALT_LENGTH);
             return result;
         }
@@ -255,6 +262,11 @@ public class SyntheticPasswordManager {
             } else {
                 result.passwordHandle = null;
             }
+            if (buffer.remaining() >= Integer.BYTES) {
+                result.pinLength = buffer.getInt();
+            } else {
+                result.pinLength = LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+            }
             return result;
         }
 
@@ -262,7 +274,7 @@ public class SyntheticPasswordManager {
 
             ByteBuffer buffer = ByteBuffer.allocate(Integer.BYTES + 3 * Byte.BYTES
                     + Integer.BYTES + salt.length + Integer.BYTES +
-                    (passwordHandle != null ? passwordHandle.length : 0));
+                    (passwordHandle != null ? passwordHandle.length : 0) + Integer.BYTES);
             buffer.putInt(passwordType);
             buffer.put(scryptN);
             buffer.put(scryptR);
@@ -275,6 +287,7 @@ public class SyntheticPasswordManager {
             } else {
                 buffer.putInt(0);
             }
+            buffer.putInt(pinLength);
             return buffer.array();
         }
     }
@@ -435,6 +448,69 @@ public class SyntheticPasswordManager {
             return LockPatternUtils.CREDENTIAL_TYPE_NONE;
         }
         return PasswordData.fromBytes(passwordData).passwordType;
+    }
+
+    public int getPinLength(long handle, int userId) {
+        byte[] passwordData = loadState(PASSWORD_DATA_NAME, handle, userId);
+        if (passwordData == null) {
+            return LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+        }
+        return PasswordData.fromBytes(passwordData).pinLength;
+    }
+
+    /**
+     * Recomputes the stored PIN length from the given password metrics and the current
+     * auto-confirm setting.
+     *
+     * @return true if the PIN length was stored successfully
+     */
+    public boolean refreshPinLengthOnDisk(PasswordMetrics passwordMetrics,
+            long handle, int userId) {
+        byte[] passwordData = loadState(PASSWORD_DATA_NAME, handle, userId);
+        if (passwordData == null) {
+            return false;
+        }
+        PasswordData pwd = PasswordData.fromBytes(passwordData);
+        final int pinLength = derivePinLength(passwordMetrics, userId);
+        if (pwd.pinLength != pinLength) {
+            pwd.pinLength = pinLength;
+            saveState(PASSWORD_DATA_NAME, pwd.toBytes(), handle, userId);
+            syncState(userId);
+        }
+        return true;
+    }
+
+    private int derivePinLength(byte[] credential, int credentialType, int requestedQuality,
+            int userId) {
+        if (credentialType != LockPatternUtils.CREDENTIAL_TYPE_PASSWORD
+                || !isNumericPinQuality(requestedQuality)
+                || credential == null
+                || credential.length < LockPatternUtils.MIN_AUTO_PIN_REQUIREMENT_LENGTH
+                || !isAutoPinConfirmSettingEnabled(userId)) {
+            return LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+        }
+        return credential.length;
+    }
+
+    private int derivePinLength(PasswordMetrics metrics, int userId) {
+        if (metrics == null
+                || !isNumericPinQuality(metrics.quality)
+                || metrics.length < LockPatternUtils.MIN_AUTO_PIN_REQUIREMENT_LENGTH
+                || !isAutoPinConfirmSettingEnabled(userId)) {
+            return LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+        }
+        return metrics.length;
+    }
+
+    private static boolean isNumericPinQuality(int quality) {
+        return quality == DevicePolicyManager.PASSWORD_QUALITY_NUMERIC
+                || quality == DevicePolicyManager.PASSWORD_QUALITY_NUMERIC_COMPLEX;
+    }
+
+    private boolean isAutoPinConfirmSettingEnabled(int userId) {
+        final String value = mStorage.readKeyValue(
+                LockPatternUtils.AUTO_PIN_CONFIRM, null, userId);
+        return "1".equals(value) || "true".equals(value);
     }
 
     /**
@@ -633,7 +709,8 @@ public class SyntheticPasswordManager {
         }
 
         long handle = generateHandle();
-        PasswordData pwd = PasswordData.create(credentialType);
+        final int pinLength = derivePinLength(credential, credentialType, requestedQuality, userId);
+        PasswordData pwd = PasswordData.create(credentialType, pinLength);
         byte[] pwdToken = computePasswordToken(credential, pwd);
         final long sid;
         final byte[] applicationId;

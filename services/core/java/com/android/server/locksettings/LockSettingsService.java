@@ -208,6 +208,9 @@ public class LockSettingsService extends ILockSettings.Stub {
     private final IActivityManager mActivityManager;
     private final SyntheticPasswordManager mSpManager;
 
+    // Cached password metrics from the most recent credential verification or change.
+    private final SparseArray<PasswordMetrics> mActivePasswordMetrics = new SparseArray<>();
+
     private final KeyStore mKeyStore;
     private static String mSavePassword = DEFAULT_PASSWORD;
 
@@ -1106,6 +1109,51 @@ public class LockSettingsService extends ILockSettings.Stub {
 
     private int readFrpPasswordQuality() {
         return mStorage.readPersistentDataBlock().qualityForUi;
+    }
+
+    @Override
+    public int getPinLength(int userId) {
+        checkPasswordHavePermission(userId);
+        final PasswordMetrics metrics = getActivePasswordMetrics(userId);
+        if (isPinMetrics(metrics)) {
+            return metrics.length;
+        }
+        synchronized (mSpManager) {
+            if (!isSyntheticPasswordBasedCredentialLocked(userId)) {
+                return LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+            }
+            final long handle = getSyntheticPasswordHandleLocked(userId);
+            return mSpManager.getPinLength(handle, userId);
+        }
+    }
+
+    @Override
+    public boolean refreshStoredPinLength(int userId) {
+        checkPasswordHavePermission(userId);
+        final PasswordMetrics metrics = getActivePasswordMetrics(userId);
+        if (metrics == null) {
+            Log.w(TAG, "PasswordMetrics is not available");
+            return false;
+        }
+        synchronized (mSpManager) {
+            if (!isSyntheticPasswordBasedCredentialLocked(userId)) {
+                return false;
+            }
+            final long handle = getSyntheticPasswordHandleLocked(userId);
+            return mSpManager.refreshPinLengthOnDisk(metrics, handle, userId);
+        }
+    }
+
+    private PasswordMetrics getActivePasswordMetrics(int userId) {
+        synchronized (mActivePasswordMetrics) {
+            return mActivePasswordMetrics.get(userId);
+        }
+    }
+
+    private static boolean isPinMetrics(PasswordMetrics metrics) {
+        return metrics != null && metrics.length > 0
+                && (metrics.quality == DevicePolicyManager.PASSWORD_QUALITY_NUMERIC
+                        || metrics.quality == DevicePolicyManager.PASSWORD_QUALITY_NUMERIC_COMPLEX);
     }
 
     @Override
@@ -2099,6 +2147,9 @@ public class LockSettingsService extends ILockSettings.Stub {
             @CredentialType int credentialType, byte[] password, @UserIdInt int userId) {
         final PasswordMetrics metrics =
                 PasswordMetrics.computeForCredential(credentialType, password);
+        synchronized (mActivePasswordMetrics) {
+            mActivePasswordMetrics.put(userId, metrics);
+        }
 
         // Asynchronous to avoid dead lock
         mHandler.post(() -> {

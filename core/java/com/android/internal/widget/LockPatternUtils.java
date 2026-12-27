@@ -109,6 +109,16 @@ public class LockPatternUtils {
     public static final int MIN_LOCK_PASSWORD_SIZE = 4;
 
     /**
+     * The minimum PIN length required to enable auto-confirm unlock.
+     */
+    public static final int MIN_AUTO_PIN_REQUIREMENT_LENGTH = 6;
+
+    /**
+     * Value returned by {@link #getPinLength(int)} when the PIN length is not available.
+     */
+    public static final int PIN_LENGTH_UNAVAILABLE = -1;
+
+    /**
      * The minimum number of dots the user must include in a wrong pattern attempt for it to be
      * counted.
      */
@@ -152,6 +162,11 @@ public class LockPatternUtils {
     public final static String LOCKSCREEN_WIDGETS_ENABLED = "lockscreen.widgets_enabled";
 
     public final static String PASSWORD_HISTORY_KEY = "lockscreen.passwordhistory";
+
+    /**
+     * Whether the device should automatically unlock after the correct PIN is entered.
+     */
+    public final static String AUTO_PIN_CONFIRM = "lockscreen.auto_pin_confirm";
 
     private static final String LOCK_SCREEN_OWNER_INFO = Settings.Secure.LOCK_SCREEN_OWNER_INFO;
     private static final String LOCK_SCREEN_OWNER_INFO_ENABLED =
@@ -355,6 +370,48 @@ public class LockPatternUtils {
             return 0;
         }
         return getDevicePolicyManager().getCurrentFailedPasswordAttempts(userId);
+    }
+
+    /**
+     * Returns the length of the PIN set by a particular user, or
+     * {@link #PIN_LENGTH_UNAVAILABLE} if it is not available.
+     */
+    public int getPinLength(int userId) {
+        try {
+            return getLockSettings().getPinLength(userId);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Could not fetch PIN length " + e);
+            return PIN_LENGTH_UNAVAILABLE;
+        }
+    }
+
+    /**
+     * Recomputes and stores the PIN length on disk based on the user's
+     * {@link #AUTO_PIN_CONFIRM} setting.
+     *
+     * @return true if the PIN length was stored successfully
+     */
+    public boolean refreshStoredPinLength(int userId) {
+        try {
+            return getLockSettings().refreshStoredPinLength(userId);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Could not store PIN length on disk " + e);
+            return false;
+        }
+    }
+
+    /**
+     * Sets the PIN auto-confirm capability to enabled or disabled.
+     */
+    public void setAutoPinConfirm(boolean enabled, int userId) {
+        setBoolean(AUTO_PIN_CONFIRM, enabled, userId);
+    }
+
+    /**
+     * Returns whether the PIN auto-confirm capability is enabled for the user.
+     */
+    public boolean isAutoPinConfirmEnabled(int userId) {
+        return getBoolean(AUTO_PIN_CONFIRM, /* defaultValue= */ false, userId);
     }
 
     public int getMaximumFailedPasswordsForWipe(int userId) {

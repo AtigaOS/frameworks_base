@@ -53,6 +53,8 @@ interface ILockSettings {
     boolean havePattern(int userId);
     @UnsupportedAppUsage
     boolean havePassword(int userId);
+    int getPinLength(int userId);
+    boolean refreshStoredPinLength(int userId);
     byte[] getHashFactor(in byte[] currentCredential, int userId);
     void setSeparateProfileChallengeEnabled(int userId, boolean enabled, in byte[] managedUserPassword);
     boolean getSeparateProfileChallengeEnabled(int userId);

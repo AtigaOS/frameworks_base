@@ -23,6 +23,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
+import com.android.internal.widget.LockPatternUtils;
 import com.android.systemui.R;
 
 /**
@@ -31,8 +32,12 @@ import com.android.systemui.R;
 public abstract class KeyguardPinBasedInputView extends KeyguardAbsKeyInputView
         implements View.OnKeyListener, View.OnTouchListener {
 
+    private static final int MIN_FAILED_PIN_ATTEMPTS = 5;
+
     protected PasswordTextView mPasswordEntry;
     private View mOkButton;
+    private int mPinLength = LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+    private boolean mDisabledAutoConfirmation;
     private View mDeleteButton;
     private View mButton0;
     private View mButton1;
@@ -62,6 +67,62 @@ public abstract class KeyguardPinBasedInputView extends KeyguardAbsKeyInputView
     @Override
     protected void resetState() {
         setPasswordEntryEnabled(true);
+        updatePinLength();
+        updateAutoConfirmationState();
+    }
+
+    @Override
+    protected void onUserInput() {
+        super.onUserInput();
+        if (isAutoPinConfirmEnabledInSettings()) {
+            updateAutoConfirmationState();
+            if (mOkButton != null
+                    && mPasswordEntry.getText().length() == mPinLength
+                    && mOkButton.getVisibility() == View.INVISIBLE) {
+                verifyPasswordAndUnlock();
+            }
+        }
+    }
+
+    @Override
+    protected void handleAttemptLockout(long elapsedRealtimeDeadline) {
+        super.handleAttemptLockout(elapsedRealtimeDeadline);
+        updateAutoConfirmationState();
+    }
+
+    private void updatePinLength() {
+        if (mLockPatternUtils == null) {
+            mPinLength = LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+            return;
+        }
+        mPinLength = mLockPatternUtils.getPinLength(KeyguardUpdateMonitor.getCurrentUser());
+    }
+
+    private void updateAutoConfirmationState() {
+        final int userId = KeyguardUpdateMonitor.getCurrentUser();
+        mDisabledAutoConfirmation = mLockPatternUtils != null
+                && mLockPatternUtils.getCurrentFailedPasswordAttempts(userId)
+                        >= MIN_FAILED_PIN_ATTEMPTS;
+        updateOKButtonVisibility();
+    }
+
+    private void updateOKButtonVisibility() {
+        if (mOkButton == null) {
+            return;
+        }
+        if (isAutoPinConfirmEnabledInSettings() && !mDisabledAutoConfirmation) {
+            mOkButton.setVisibility(View.INVISIBLE);
+        } else {
+            mOkButton.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private boolean isAutoPinConfirmEnabledInSettings() {
+        return this instanceof KeyguardPINView
+                && mLockPatternUtils != null
+                && mLockPatternUtils.isAutoPinConfirmEnabled(
+                        KeyguardUpdateMonitor.getCurrentUser())
+                && mPinLength != LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
     }
 
     @Override
@@ -237,11 +298,15 @@ public abstract class KeyguardPinBasedInputView extends KeyguardAbsKeyInputView
 
         mPasswordEntry.requestFocus();
         super.onFinishInflate();
+        updatePinLength();
+        updateAutoConfirmationState();
     }
 
     @Override
     public void onResume(int reason) {
         super.onResume(reason);
+        updatePinLength();
+        updateAutoConfirmationState();
         mPasswordEntry.requestFocus();
     }
 
