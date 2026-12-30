@@ -27,12 +27,15 @@ import android.service.notification.StatusBarNotification;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.systemui.Dependency;
 import com.android.systemui.ForegroundServiceController;
+import com.android.systemui.plugins.statusbar.StatusBarStateController;
+import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.notification.collection.NotificationData;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.phone.NotificationGroupManager;
 import com.android.systemui.statusbar.phone.ShadeController;
 import com.android.systemui.statusbar.phone.StatusBar;
+import com.android.systemui.util.NotificationChannels;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -48,6 +51,7 @@ public class NotificationFilter {
     private ShadeController mShadeController;
     private ForegroundServiceController mFsc;
     private NotificationLockscreenUserManager mUserManager;
+    private StatusBarStateController mStatusBarStateController;
 
     @Inject
     public NotificationFilter() {}
@@ -80,6 +84,13 @@ public class NotificationFilter {
         return mUserManager;
     }
 
+    private StatusBarStateController getStatusBarStateController() {
+        if (mStatusBarStateController == null) {
+            mStatusBarStateController = Dependency.get(StatusBarStateController.class);
+        }
+        return mStatusBarStateController;
+    }
+
 
     /**
      * @return true if the provided notification should NOT be shown right now.
@@ -99,6 +110,12 @@ public class NotificationFilter {
                 && (sbn.getNotification().visibility == Notification.VISIBILITY_SECRET
                         || getUserManager().shouldHideNotifications(sbn.getUserId())
                         || getUserManager().shouldHideNotifications(sbn.getKey()))) {
+            return true;
+        }
+
+        if (NotificationChannels.BATTERY_MONITOR.equals(
+                sbn.getNotification().getChannelId())
+                && getStatusBarStateController().getState() != StatusBarState.SHADE) {
             return true;
         }
 

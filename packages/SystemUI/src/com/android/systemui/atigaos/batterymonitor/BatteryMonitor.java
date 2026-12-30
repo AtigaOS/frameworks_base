@@ -44,6 +44,7 @@ import com.android.systemui.R;
 import com.android.systemui.SystemUI;
 import com.android.systemui.util.NotificationChannels;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class BatteryMonitor extends SystemUI {
@@ -62,6 +63,31 @@ public class BatteryMonitor extends SystemUI {
     private static final String KEY_WAS_SCREEN_ON = "was_screen_on";
     private static final String KEY_ACTIVE_DRAIN = "active_drain";
     private static final String KEY_IDLE_DRAIN = "idle_drain";
+
+    public interface HeaderListener {
+        void onHeaderChanged(String header);
+    }
+
+    private static final ArrayList<HeaderListener> sHeaderListeners = new ArrayList<>();
+    private static String sHeader = "";
+
+    public static void addHeaderListener(HeaderListener listener) {
+        if (!sHeaderListeners.contains(listener)) {
+            sHeaderListeners.add(listener);
+        }
+        listener.onHeaderChanged(sHeader);
+    }
+
+    public static void removeHeaderListener(HeaderListener listener) {
+        sHeaderListeners.remove(listener);
+    }
+
+    private static void dispatchHeader(String header) {
+        sHeader = header;
+        for (HeaderListener listener : new ArrayList<>(sHeaderListeners)) {
+            listener.onHeaderChanged(header);
+        }
+    }
 
     private Handler mHandler;
     private NotificationManager mNotificationManager;
@@ -192,6 +218,7 @@ public class BatteryMonitor extends SystemUI {
         mNotificationManager.cancelAsUser(TAG, NOTIFICATION_ID, UserHandle.ALL);
         mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
         mLastPersistedDeepSleepMin = -1;
+        dispatchHeader("");
         Settings.System.putLongForUser(mContext.getContentResolver(),
                 Settings.System.BATTERY_MONITOR_DEEP_SLEEP, -1,
                 ActivityManager.getCurrentUser());
@@ -280,6 +307,7 @@ public class BatteryMonitor extends SystemUI {
                 "%d%%  |  %.1f\u00b0C  |  %s %s",
                 batteryPct, mTempTenths / 10f,
                 mPluggedIn ? "Charging" : "Discharging", formatCurrent());
+        dispatchHeader(header);
         final String drain = String.format(Locale.US,
                 "Active drain: %.1f%%/h  |  Idle drain: %.1f%%/h",
                 activeDrain, idleDrain);
@@ -316,7 +344,7 @@ public class BatteryMonitor extends SystemUI {
                         .setOnlyAlertOnce(true)
                         .setShowWhen(false)
                         .setLocalOnly(true)
-                        .setVisibility(Notification.VISIBILITY_PUBLIC)
+                        .setVisibility(Notification.VISIBILITY_SECRET)
                         .setFlag(Notification.FLAG_NO_CLEAR, true);
         SystemUI.overrideNotificationAppName(mContext, builder, false);
         mNotificationManager.notifyAsUser(TAG, NOTIFICATION_ID, builder.build(),

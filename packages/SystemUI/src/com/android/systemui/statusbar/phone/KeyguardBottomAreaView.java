@@ -73,6 +73,7 @@ import com.android.systemui.Dependency;
 import com.android.systemui.Interpolators;
 import com.android.systemui.R;
 import com.android.systemui.assist.AssistManager;
+import com.android.systemui.atigaos.batterymonitor.BatteryMonitor;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.IntentButtonProvider;
 import com.android.systemui.plugins.IntentButtonProvider.IntentButton;
@@ -124,6 +125,7 @@ public class KeyguardBottomAreaView extends FrameLayout implements View.OnClickL
     private ViewGroup mIndicationArea;
     private TextView mEnterpriseDisclosure;
     private TextView mIndicationText;
+    private TextView mBatteryMonitorHeader;
     private ViewGroup mPreviewContainer;
     private ViewGroup mOverlayContainer;
 
@@ -241,6 +243,7 @@ public class KeyguardBottomAreaView extends FrameLayout implements View.OnClickL
         mEnterpriseDisclosure = findViewById(
                 R.id.keyguard_indication_enterprise_disclosure);
         mIndicationText = findViewById(R.id.keyguard_indication_text);
+        mBatteryMonitorHeader = findViewById(R.id.keyguard_battery_monitor_header);
         mIndicationBottomMargin = getResources().getDimensionPixelSize(
                 R.dimen.keyguard_indication_margin_bottom);
         mIndicationBottomMarginFod = getResources().getDimensionPixelSize(
@@ -288,6 +291,7 @@ public class KeyguardBottomAreaView extends FrameLayout implements View.OnClickL
         getContext().registerReceiverAsUser(mDevicePolicyReceiver,
                 UserHandle.ALL, filter, null, null);
         KeyguardUpdateMonitor.getInstance(mContext).registerCallback(mUpdateMonitorCallback);
+        BatteryMonitor.addHeaderListener(mBatteryMonitorListener);
     }
 
     @Override
@@ -298,6 +302,7 @@ public class KeyguardBottomAreaView extends FrameLayout implements View.OnClickL
         mLeftExtension.destroy();
         getContext().unregisterReceiver(mDevicePolicyReceiver);
         KeyguardUpdateMonitor.getInstance(mContext).removeCallback(mUpdateMonitorCallback);
+        BatteryMonitor.removeHeaderListener(mBatteryMonitorListener);
     }
 
     private void initAccessibility() {
@@ -712,6 +717,22 @@ public class KeyguardBottomAreaView extends FrameLayout implements View.OnClickL
             });
         }
     };
+
+    private final BatteryMonitor.HeaderListener mBatteryMonitorListener =
+            new BatteryMonitor.HeaderListener() {
+                @Override
+                public void onHeaderChanged(String header) {
+                    if (mBatteryMonitorHeader == null) {
+                        return;
+                    }
+                    if (TextUtils.isEmpty(header)) {
+                        mBatteryMonitorHeader.setVisibility(View.GONE);
+                    } else {
+                        mBatteryMonitorHeader.setText(header);
+                        mBatteryMonitorHeader.setVisibility(View.VISIBLE);
+                    }
+                }
+            };
 
     private final KeyguardUpdateMonitorCallback mUpdateMonitorCallback =
             new KeyguardUpdateMonitorCallback() {
