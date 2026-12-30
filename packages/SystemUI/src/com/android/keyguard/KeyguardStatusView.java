@@ -434,6 +434,12 @@ public class KeyguardStatusView extends GridLayout implements
         }
     }
 
+    public void setDozing(boolean dozing, boolean animate) {
+        if (mClockView != null) {
+            mClockView.setDozing(dozing, animate);
+        }
+    }
+
     public void setPulsing(boolean pulsing) {
         if (mPulsing == pulsing) {
             return;

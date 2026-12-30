@@ -734,6 +734,9 @@ public class NotificationPanelView extends PanelView implements
         mKeyguardIndicationController.setIndicationArea(mKeyguardBottomArea);
         onDozeAmountChanged(mStatusBarStateController.getDozeAmount(),
                 mStatusBarStateController.getInterpolatedDozeAmount());
+        if (mDozing && mKeyguardStatusView != null) {
+            mKeyguardStatusView.setDozing(true, false);
+        }
 
         if (mKeyguardStatusBar != null) {
             mKeyguardStatusBar.onThemeChanged();
@@ -3359,6 +3362,9 @@ public class NotificationPanelView extends PanelView implements
         mDozing = dozing;
         mNotificationStackScroller.setDozing(mDozing, animate, wakeUpTouchLocation);
         mKeyguardBottomArea.setDozing(mDozing, animate);
+        if (mKeyguardStatusView != null) {
+            mKeyguardStatusView.setDozing(mDozing, animate);
+        }
 
         if (dozing) {
             mBottomAreaShadeAlphaAnimator.cancel();

@@ -30,6 +30,8 @@ import com.android.internal.colorextraction.ColorExtractor;
 import com.android.internal.colorextraction.ColorExtractor.OnColorsChangedListener;
 import com.android.keyguard.clock.ClockManager;
 import com.android.systemui.Interpolators;
+import com.android.systemui.atigaos.lockscreen.clock.InflateClockColors;
+import com.android.systemui.atigaos.lockscreen.clock.InflateClockView;
 import com.android.systemui.R;
 import com.android.systemui.colorextraction.SysuiColorExtractor;
 import com.android.systemui.plugins.ClockPlugin;
@@ -103,6 +105,11 @@ public class KeyguardClockSwitch extends RelativeLayout {
     private FrameLayout mSmallClockFrame;
 
     /**
+     * Jam Inflate Digital pengganti default clock.
+     */
+    private InflateClockView mInflateClock;
+
+    /**
      * Container for big custom clock.
      */
     private ViewGroup mBigClockContainer;
@@ -152,7 +159,7 @@ public class KeyguardClockSwitch extends RelativeLayout {
      * The color palette changes when the wallpaper is changed.
      */
     private final OnColorsChangedListener mColorsListener = (extractor, which) -> {
-        if ((which & WallpaperManager.FLAG_LOCK) != 0) {
+        if ((which & (WallpaperManager.FLAG_LOCK | WallpaperManager.FLAG_SYSTEM)) != 0) {
             updateColors();
         }
     };
@@ -195,6 +202,11 @@ public class KeyguardClockSwitch extends RelativeLayout {
         mClockViewBold = findViewById(R.id.default_clock_view_bold);
         mSmallClockFrame = findViewById(R.id.clock_view);
         mKeyguardStatusArea = findViewById(R.id.keyguard_status_area);
+        mInflateClock = new InflateClockView(getContext());
+        mSmallClockFrame.addView(mInflateClock, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mClockView.setVisibility(View.GONE);
+        mClockViewBold.setVisibility(View.GONE);
     }
 
     @Override
@@ -234,7 +246,10 @@ public class KeyguardClockSwitch extends RelativeLayout {
             mClockPlugin = null;
         }
         if (plugin == null) {
-            if (mShowingHeader) {
+            if (mInflateClock != null) {
+                mClockView.setVisibility(View.GONE);
+                mClockViewBold.setVisibility(View.GONE);
+            } else if (mShowingHeader) {
                 mClockView.setVisibility(View.GONE);
                 mClockViewBold.setVisibility(View.VISIBLE);
             } else {
@@ -311,20 +326,32 @@ public class KeyguardClockSwitch extends RelativeLayout {
     public void setShowCurrentUserTime(boolean showCurrentUserTime) {
         mClockView.setShowCurrentUserTime(showCurrentUserTime);
         mClockViewBold.setShowCurrentUserTime(showCurrentUserTime);
+        if (mInflateClock != null) {
+            mInflateClock.refreshTime();
+        }
     }
 
     public void setTextSize(int unit, float size) {
         mClockView.setTextSize(unit, size);
+        if (mInflateClock != null) {
+            mInflateClock.onDensityOrFontScaleChanged();
+        }
     }
 
     public void setFormat12Hour(CharSequence format) {
         mClockView.setFormat12Hour(format);
         mClockViewBold.setFormat12Hour(format);
+        if (mInflateClock != null) {
+            mInflateClock.refreshTime();
+        }
     }
 
     public void setFormat24Hour(CharSequence format) {
         mClockView.setFormat24Hour(format);
         mClockViewBold.setFormat24Hour(format);
+        if (mInflateClock != null) {
+            mInflateClock.refreshTime();
+        }
     }
 
     /**
@@ -366,6 +393,9 @@ public class KeyguardClockSwitch extends RelativeLayout {
     }
 
     public float getTextSize() {
+        if (mInflateClock != null && mInflateClock.getTextSize() > 0f) {
+            return mInflateClock.getTextSize();
+        }
         return mClockView.getTextSize();
     }
 
@@ -389,6 +419,9 @@ public class KeyguardClockSwitch extends RelativeLayout {
     public void refresh() {
         mClockView.refresh();
         mClockViewBold.refresh();
+        if (mInflateClock != null) {
+            mInflateClock.refreshTime();
+        }
         if (mClockPlugin != null) {
             mClockPlugin.onTimeTick();
         }
@@ -405,6 +438,18 @@ public class KeyguardClockSwitch extends RelativeLayout {
         if (mClockPlugin != null) {
             mClockPlugin.onTimeZoneChanged(timeZone);
         }
+        if (mInflateClock != null) {
+            mInflateClock.refreshTime();
+        }
+    }
+
+    /**
+     * Teruskan perubahan state doze ke jam Inflate.
+     */
+    public void setDozing(boolean dozing, boolean animate) {
+        if (mInflateClock != null) {
+            mInflateClock.setDozing(dozing, animate);
+        }
     }
 
     private void updateColors() {
@@ -414,6 +459,9 @@ public class KeyguardClockSwitch extends RelativeLayout {
         mColorPalette = colors.getColorPalette();
         if (mClockPlugin != null) {
             mClockPlugin.setColorPalette(mSupportsDarkText, mColorPalette);
+        }
+        if (mInflateClock != null) {
+            mInflateClock.setColors(InflateClockColors.fromWallpaper(getContext()));
         }
     }
 
@@ -453,6 +501,10 @@ public class KeyguardClockSwitch extends RelativeLayout {
         }
         mShowingHeader = hasHeader;
         if (hasCustomClock()) {
+            return;
+        }
+        if (mInflateClock != null) {
+            mInflateClock.setSmall(hasHeader);
             return;
         }
 
