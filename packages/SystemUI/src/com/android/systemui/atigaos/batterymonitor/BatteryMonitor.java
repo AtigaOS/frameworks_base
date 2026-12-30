@@ -61,6 +61,7 @@ public class BatteryMonitor extends SystemUI {
     private static final String KEY_LAST_SAVE_ELAPSED = "last_save_elapsed";
     private static final String KEY_WAS_SCREEN_ON = "was_screen_on";
     private static final String KEY_ACTIVE_DRAIN = "active_drain";
+    private static final String KEY_IDLE_DRAIN = "idle_drain";
 
     private Handler mHandler;
     private NotificationManager mNotificationManager;
@@ -76,6 +77,7 @@ public class BatteryMonitor extends SystemUI {
     private long mScreenOnStart;
     private long mScreenOnMs;
     private double mActiveDrainPct;
+    private double mIdleDrainPct;
     private int mLastLevel;
     private int mLevel;
     private int mScale = 100;
@@ -216,8 +218,12 @@ public class BatteryMonitor extends SystemUI {
         final int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, mScale);
         final boolean pluggedIn = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
 
-        if (mLastLevel > 0 && mScreenOn && !pluggedIn && level < mLastLevel) {
-            mActiveDrainPct += (mLastLevel - level);
+        if (mLastLevel > 0 && !pluggedIn && level < mLastLevel) {
+            if (mScreenOn) {
+                mActiveDrainPct += (mLastLevel - level);
+            } else {
+                mIdleDrainPct += (mLastLevel - level);
+            }
         }
         mLevel = level;
         mScale = scale > 0 ? scale : 100;
@@ -262,13 +268,21 @@ public class BatteryMonitor extends SystemUI {
         if (!Double.isFinite(activeDrain) || activeDrain < 0) {
             activeDrain = 0;
         }
+        double idleDrain = 0;
+        if (screenOffMs > 0) {
+            idleDrain = mIdleDrainPct / (screenOffMs / 3600000.0);
+        }
+        if (!Double.isFinite(idleDrain) || idleDrain < 0) {
+            idleDrain = 0;
+        }
 
         final String header = String.format(Locale.US,
                 "%d%%  |  %.1f\u00b0C  |  %s %s",
                 batteryPct, mTempTenths / 10f,
                 mPluggedIn ? "Charging" : "Discharging", formatCurrent());
         final String drain = String.format(Locale.US,
-                "Active drain: %.1f%%/h", activeDrain);
+                "Active drain: %.1f%%/h  |  Idle drain: %.1f%%/h",
+                activeDrain, idleDrain);
         final String screenOn = String.format(Locale.US,
                 "Screen on: %s (%d%%)",
                 formatDuration(screenOnMs), percentOf(screenOnMs, totalMs));
@@ -391,6 +405,7 @@ public class BatteryMonitor extends SystemUI {
                 .putLong(KEY_LAST_SAVE_ELAPSED, nowElapsed)
                 .putBoolean(KEY_WAS_SCREEN_ON, mScreenOn)
                 .putFloat(KEY_ACTIVE_DRAIN, (float) mActiveDrainPct)
+                .putFloat(KEY_IDLE_DRAIN, (float) mIdleDrainPct)
                 .apply();
     }
 
@@ -414,6 +429,7 @@ public class BatteryMonitor extends SystemUI {
         mBaselineUptime = prefs.getLong(KEY_BASELINE_UPTIME, SystemClock.uptimeMillis());
         mScreenOnMs = prefs.getLong(KEY_SCREEN_ON_MS, 0);
         mActiveDrainPct = prefs.getFloat(KEY_ACTIVE_DRAIN, 0f);
+        mIdleDrainPct = prefs.getFloat(KEY_IDLE_DRAIN, 0f);
 
         final boolean wasScreenOn = prefs.getBoolean(KEY_WAS_SCREEN_ON, false);
         final long lastSave = prefs.getLong(KEY_LAST_SAVE_ELAPSED, nowElapsed);
@@ -432,6 +448,7 @@ public class BatteryMonitor extends SystemUI {
         mScreenOnMs = 0;
         mScreenOnStart = 0;
         mActiveDrainPct = 0;
+        mIdleDrainPct = 0;
         mLastLevel = 0;
         mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
     }
