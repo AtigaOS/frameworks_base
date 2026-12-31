@@ -122,6 +122,7 @@ import android.provider.FontsContract;
 import android.provider.Settings;
 import android.renderscript.RenderScriptCacheDir;
 import android.security.NetworkSecurityPolicy;
+import android.security.pif.PlayIntegritySpoofService;
 import android.security.net.config.NetworkSecurityConfigProvider;
 import android.system.ErrnoException;
 import android.system.OsConstants;
@@ -6343,6 +6344,19 @@ public final class ActivityThread extends ClientTransactionHandler {
         final ContextImpl appContext = ContextImpl.createAppContext(this, data.info);
         updateLocaleListFromAppContext(appContext,
                 mResourcesManager.getConfiguration().getLocales());
+
+        if (PlayIntegritySpoofService.isTargetProcess(data.processName)) {
+            PlayIntegritySpoofService pifService = PlayIntegritySpoofService.getInstance();
+            if (pifService.shouldSpoof(data.processName)) {
+                pifService.spoofBuildFields(data.processName);
+                if (pifService.isSpoofProviderEnabled()) {
+                    pifService.spoofProvider(data.processName);
+                }
+                if (pifService.isSpoofSignatureEnabled()) {
+                    pifService.spoofSignature(data.processName);
+                }
+            }
+        }
 
         if (!Process.isIsolated()) {
             final int oldMask = StrictMode.allowThreadDiskWritesMask();

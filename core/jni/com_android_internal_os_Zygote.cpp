@@ -40,6 +40,8 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include <android/fdsan.h>
 #include <arpa/inet.h>
@@ -58,6 +60,7 @@
 #include <sys/mman.h>
 #include <sys/personality.h>
 #include <sys/prctl.h>
+#include <sys/system_properties.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -1007,6 +1010,125 @@ static pid_t ForkCommon(JNIEnv* env, bool is_system_server,
 }
 
 // Utility routine to specialize a zygote child process.
+static void ReloadBuildJavaConstant(JNIEnv* env, jclass build_class, const char* field_name,
+                                    const char* field_signature, const char* sysprop_name) {
+  const prop_info* pi = __system_property_find(sysprop_name);
+  if (pi == nullptr) {
+    return;
+  }
+  std::string new_value;
+  __system_property_read_callback(
+      pi,
+      [](void* cookie, const char* name, const char* value, unsigned serial) {
+        auto new_value = reinterpret_cast<std::string*>(cookie);
+        *new_value = value;
+      },
+      &new_value);
+  jfieldID fieldId = env->GetStaticFieldID(build_class, field_name, field_signature);
+  if (fieldId == nullptr) {
+    env->ExceptionClear();
+    return;
+  }
+  if (strcmp(field_signature, "I") == 0) {
+    env->SetStaticIntField(build_class, fieldId, jint(strtol(new_value.c_str(), nullptr, 0)));
+  } else if (strcmp(field_signature, "Ljava/lang/String;") == 0) {
+    jstring string_val = env->NewStringUTF(new_value.c_str());
+    env->SetStaticObjectField(build_class, fieldId, string_val);
+  } else if (strcmp(field_signature, "[Ljava/lang/String;") == 0) {
+    auto stream = std::stringstream(new_value);
+    std::vector<std::string> items;
+    std::string segment;
+    while (std::getline(stream, segment, ',')) {
+      items.push_back(segment);
+    }
+    jclass string_class = env->FindClass("java/lang/String");
+    jobjectArray string_arr = env->NewObjectArray(items.size(), string_class, nullptr);
+    for (size_t i = 0; i < items.size(); i++) {
+      jstring string_arr_val = env->NewStringUTF(items.at(i).c_str());
+      env->SetObjectArrayElement(string_arr, i, string_arr_val);
+    }
+    env->SetStaticObjectField(build_class, fieldId, string_arr);
+  }
+}
+
+static void ReloadBuildJavaConstants(JNIEnv* env) {
+  jclass build_cls = env->FindClass("android/os/Build");
+  if (build_cls == nullptr) {
+    env->ExceptionClear();
+    return;
+  }
+  static const std::pair<const char*, const char*> build_constants[] = {
+    std::pair("ID", "ro.build.id"),
+    std::pair("DISPLAY", "ro.build.display.id"),
+    std::pair("PRODUCT", "ro.product.name"),
+    std::pair("DEVICE", "ro.product.device"),
+    std::pair("BOARD", "ro.product.board"),
+    std::pair("MANUFACTURER", "ro.product.manufacturer"),
+    std::pair("BRAND", "ro.product.brand"),
+    std::pair("MODEL", "ro.product.model"),
+    std::pair("BOOTLOADER", "ro.bootloader"),
+    std::pair("HARDWARE", "ro.hardware"),
+    std::pair("TAGS", "ro.build.tags"),
+    std::pair("TYPE", "ro.build.type"),
+    std::pair("USER", "ro.build.user"),
+    std::pair("HOST", "ro.build.host"),
+  };
+  for (const auto& entry : build_constants) {
+    ReloadBuildJavaConstant(env, build_cls, entry.first, "Ljava/lang/String;", entry.second);
+  }
+  jclass build_version_cls = env->FindClass("android/os/Build$VERSION");
+  if (build_version_cls == nullptr) {
+    env->ExceptionClear();
+  } else {
+    static const std::pair<const char*, const char*> build_version_constants[] = {
+      std::pair("INCREMENTAL", "ro.build.version.incremental"),
+      std::pair("RELEASE", "ro.build.version.release"),
+      std::pair("BASE_OS", "ro.build.version.base_os"),
+      std::pair("SECURITY_PATCH", "ro.build.version.security_patch"),
+      std::pair("SDK", "ro.build.version.sdk"),
+      std::pair("PREVIEW_SDK_FINGERPRINT", "ro.build.version.preview_sdk_fingerprint"),
+      std::pair("CODENAME", "ro.build.version.codename"),
+    };
+    for (const auto& entry : build_version_constants) {
+      ReloadBuildJavaConstant(env, build_version_cls, entry.first, "Ljava/lang/String;",
+                              entry.second);
+    }
+    ReloadBuildJavaConstant(env, build_version_cls, "SDK_INT", "I", "ro.build.version.sdk");
+    ReloadBuildJavaConstant(env, build_version_cls, "PREVIEW_SDK_INT", "I",
+                            "ro.build.version.preview_sdk");
+    ReloadBuildJavaConstant(env, build_version_cls, "FIRST_SDK_INT", "I",
+                            "ro.product.first_api_level");
+  }
+
+  jmethodID derive_fingerprint =
+      env->GetStaticMethodID(build_cls, "deriveFingerprint", "()Ljava/lang/String;");
+  if (derive_fingerprint == nullptr) {
+    env->ExceptionClear();
+  } else {
+    auto new_fingerprint =
+        (jstring)(env->CallStaticObjectMethod(build_cls, derive_fingerprint));
+    jfieldID fieldId = env->GetStaticFieldID(build_cls, "FINGERPRINT", "Ljava/lang/String;");
+    if (fieldId == nullptr) {
+      env->ExceptionClear();
+    } else {
+      env->SetStaticObjectField(build_cls, fieldId, new_fingerprint);
+    }
+  }
+}
+
+static void MaybeReloadSyspropOverrides(JNIEnv* env, const std::optional<std::string>& nice_name) {
+  if (!nice_name.has_value() || nice_name.value() != "com.google.android.gms.unstable") {
+    return;
+  }
+  char value[PROP_VALUE_MAX] = {0};
+  if (__system_property_get("sys.pif.overrides", value) <= 0 || strcmp(value, "1") != 0) {
+    return;
+  }
+  if (__system_properties_zygote_reload() == 0) {
+    ReloadBuildJavaConstants(env);
+  }
+}
+
 static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids,
                              jint runtime_flags, jobjectArray rlimits,
                              jlong permitted_capabilities, jlong effective_capabilities,
@@ -1087,6 +1209,8 @@ static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids,
   if (setresuid(uid, uid, uid) == -1) {
     fail_fn(CREATE_ERROR("setresuid(%d) failed: %s", uid, strerror(errno)));
   }
+
+  MaybeReloadSyspropOverrides(env, nice_name);
 
   // The "dumpable" flag of a process, which controls core dump generation, is
   // overwritten by the value in /proc/sys/fs/suid_dumpable when the effective

@@ -356,6 +356,7 @@ import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.firewall.IntentFirewall;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.pm.Installer;
+import com.android.server.spoof.SpoofManager;
 import com.android.server.uri.GrantUri;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.utils.PriorityDump;
@@ -1476,6 +1477,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     public WindowManagerService mWindowManager;
     @VisibleForTesting
     public ActivityTaskManagerService mActivityTaskManager;
+    private volatile SpoofManager mSpoofManager;
     @VisibleForTesting
     public ActivityTaskManagerInternal mAtmInternal;
     @VisibleForTesting
@@ -9145,6 +9147,14 @@ public class ActivityManagerService extends IActivityManager.Stub
                             }
                         }
                     }, mHandler);
+
+            try {
+                final SpoofManager spoofManager = new SpoofManager(mContext);
+                spoofManager.systemReady();
+                mSpoofManager = spoofManager;
+            } catch (Throwable t) {
+                Slog.w(TAG, "Failed to initialize SpoofManager", t);
+            }
 
             traceLog.traceEnd(); // ActivityManagerStartApps
             traceLog.traceEnd(); // PhaseActivityManagerReady
@@ -19103,6 +19113,15 @@ public class ActivityManagerService extends IActivityManager.Stub
         synchronized (this) {
             return mIsSwipeToScrenshotEnabled && SystemProperties.getBoolean("sys.android.screenshot", false);
         }
+    }
+
+    @Override
+    public String getSpoofPifConfig() {
+        final SpoofManager spoofManager = mSpoofManager;
+        if (spoofManager == null) {
+            return null;
+        }
+        return spoofManager.getPifConfig(Binder.getCallingUid());
     }
 
 }
