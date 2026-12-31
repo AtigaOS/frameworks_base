@@ -295,8 +295,10 @@ public class NotificationPanelView extends PanelView implements
     private boolean mTwoFingerQsExpandPossible;
     private boolean mSidePulldownEnabled;
     private boolean mOpenQsFromSide;
-    private boolean mSidePulldownQsOnly;
-    private boolean mSidePulldownNotificationsOnly;
+    private boolean mShadeShowNotifications;
+    private boolean mNotificationsOnly;
+    private View mQsNotificationsToggle;
+    private View mQsNotificationsReturnButton;
 
     /**
      * If we are in a panel collapsing motion, we reset scrollY of our scroll view but still
@@ -519,6 +521,8 @@ public class NotificationPanelView extends PanelView implements
         addTrackingHeadsUpListener(mNotificationStackScroller::setTrackingHeadsUp);
         mKeyguardBottomArea = findViewById(R.id.keyguard_bottom_area);
         mQsNavbarScrim = findViewById(R.id.qs_navbar_scrim);
+        mQsNotificationsReturnButton = findViewById(R.id.qs_notifications_return);
+        mQsNotificationsReturnButton.setOnClickListener(v -> toggleShadeMode());
         mLastOrientation = getResources().getConfiguration().orientation;
 
         initBottomArea();
@@ -573,9 +577,9 @@ public class NotificationPanelView extends PanelView implements
         if (STATUS_BAR_SIDE_PULLDOWN.equals(key)) {
             mSidePulldownEnabled = TunerService.parseIntegerSwitch(newValue, false);
             if (!mSidePulldownEnabled) {
-                mSidePulldownQsOnly = false;
+                mShadeShowNotifications = false;
             }
-            updateSidePulldownVisibility();
+            updateShadeModeVisibility();
         }
     }
 
@@ -589,29 +593,71 @@ public class NotificationPanelView extends PanelView implements
         return mSidePulldownEnabled && mBarState == StatusBarState.SHADE;
     }
 
-    private boolean shouldHideQsForSidePulldown() {
-        return isSidePulldownApplicable() && !mQsExpanded && !mSidePulldownQsOnly;
+    private boolean shouldHideQs() {
+        if (mBarState != StatusBarState.SHADE) {
+            return false;
+        }
+        if (mSidePulldownEnabled) {
+            return !mQsExpanded && mShadeShowNotifications;
+        }
+        return mShadeShowNotifications;
     }
 
-    private boolean shouldHideNotificationsForSidePulldown() {
-        return isSidePulldownApplicable() && (mQsExpanded || mSidePulldownQsOnly);
+    private boolean shouldHideNotifications() {
+        if (mBarState != StatusBarState.SHADE) {
+            return false;
+        }
+        if (mSidePulldownEnabled) {
+            return mQsExpanded || !mShadeShowNotifications;
+        }
+        return !mShadeShowNotifications;
     }
 
-    private int getSidePulldownNotificationsPadding() {
+    private int getNotificationsOnlyPadding() {
         return mStatusBarMinHeight + mQsNotificationTopPadding;
     }
 
-    private void updateSidePulldownVisibility() {
+    private void toggleShadeMode() {
+        if (mBarState != StatusBarState.SHADE) {
+            return;
+        }
+        mShadeShowNotifications = !mShadeShowNotifications;
+        if (mShadeShowNotifications) {
+            closeQs();
+            mNotificationStackScroller.setOverScrollAmount(
+                    0f, true /* onTop */, false /* animate */, true /* cancelAnimators */);
+            mNotificationStackScroller.resetScrollPosition();
+        } else {
+            expandWithQs();
+        }
+        updateShadeModeVisibility();
+    }
+
+    private void updateShadeModeButtons() {
+        final boolean isShade = mBarState == StatusBarState.SHADE;
+        if (mQsNotificationsToggle != null) {
+            boolean show = isShade && !mShadeShowNotifications;
+            mQsNotificationsToggle.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
+            mQsNotificationsToggle.setClickable(show);
+        }
+        if (mQsNotificationsReturnButton != null) {
+            boolean show = isShade && mShadeShowNotifications;
+            mQsNotificationsReturnButton.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
+            mQsNotificationsReturnButton.setClickable(show);
+        }
+    }
+
+    private void updateShadeModeVisibility() {
         if (mQsFrame == null || mNotificationStackScroller == null) {
             return;
         }
-        final boolean hideQs = shouldHideQsForSidePulldown();
-        final boolean hideNotifications = shouldHideNotificationsForSidePulldown();
+        final boolean hideQs = shouldHideQs();
+        final boolean hideNotifications = shouldHideNotifications();
         mQsFrame.setVisibility(hideQs ? View.INVISIBLE : View.VISIBLE);
         mNotificationStackScroller.setVisibility(
                 hideNotifications ? View.INVISIBLE : View.VISIBLE);
-        if (hideQs != mSidePulldownNotificationsOnly) {
-            mSidePulldownNotificationsOnly = hideQs;
+        if (hideQs != mNotificationsOnly) {
+            mNotificationsOnly = hideQs;
             if (!isFullyCollapsed()) {
                 mNotificationStackScroller.setIntrinsicPadding(
                         getUnlockedStackScrollerPadding());
@@ -619,6 +665,7 @@ public class NotificationPanelView extends PanelView implements
                 requestPanelHeightUpdate();
             }
         }
+        updateShadeModeButtons();
     }
 
     @Override
@@ -916,8 +963,8 @@ public class NotificationPanelView extends PanelView implements
      * @return the padding of the stackscroller when unlocked
      */
     private int getUnlockedStackScrollerPadding() {
-        if (shouldHideQsForSidePulldown()) {
-            return getSidePulldownNotificationsPadding() + mQsPeekHeight;
+        if (shouldHideQs()) {
+            return getNotificationsOnlyPadding() + mQsPeekHeight;
         }
         return (mQs != null ? mQs.getHeader().getHeight() : 0) + mQsPeekHeight
                 + mQsNotificationTopPadding;
@@ -1379,8 +1426,8 @@ public class NotificationPanelView extends PanelView implements
             mOpenQsFromSide = isSidePulldownApplicable()
                     && isSidePulldownQsSide(event.getX());
             if (isSidePulldownApplicable()) {
-                mSidePulldownQsOnly = mOpenQsFromSide;
-                updateSidePulldownVisibility();
+                mShadeShowNotifications = !mOpenQsFromSide;
+                updateShadeModeVisibility();
             }
         }
         if (mTwoFingerQsExpandPossible && isOpenQsEvent(event)
@@ -1633,9 +1680,9 @@ public class NotificationPanelView extends PanelView implements
         boolean changed = mQsExpanded != expanded;
         if (changed) {
             mQsExpanded = expanded;
-            if (!expanded && mSidePulldownQsOnly
+            if (!expanded && mSidePulldownEnabled && !mShadeShowNotifications
                     && !isFullyCollapsed() && !isCollapsing() && getExpandedFraction() >= 1f) {
-                mSidePulldownQsOnly = false;
+                mShadeShowNotifications = true;
             }
             updateQsState();
             requestPanelHeightUpdate();
@@ -1659,7 +1706,7 @@ public class NotificationPanelView extends PanelView implements
         mBarState = statusBarState;
         mKeyguardShowing = keyguardShowing;
         if (statusBarState != StatusBarState.SHADE) {
-            mSidePulldownQsOnly = false;
+            mShadeShowNotifications = false;
         }
 
         if (oldState == StatusBarState.KEYGUARD
@@ -1876,7 +1923,7 @@ public class NotificationPanelView extends PanelView implements
         if (mQs != null) {
             mQs.setExpanded(mQsExpanded);
         }
-        updateSidePulldownVisibility();
+        updateShadeModeVisibility();
     }
 
     private void setQsExpansion(float height) {
@@ -1967,8 +2014,8 @@ public class NotificationPanelView extends PanelView implements
                     (float) (mQsMaxExpansionHeight + mQsNotificationTopPadding),
                     getQsExpansionFraction());
         } else {
-            if (shouldHideQsForSidePulldown()) {
-                return getSidePulldownNotificationsPadding();
+            if (shouldHideQs()) {
+                return getNotificationsOnlyPadding();
             }
             return mQsExpansionHeight + mQsNotificationTopPadding;
         }
@@ -2116,7 +2163,7 @@ public class NotificationPanelView extends PanelView implements
      */
     private boolean shouldQuickSettingsIntercept(float x, float y, float yDiff) {
         if (!mQsExpansionEnabled || mCollapsedOnDown
-                || shouldHideQsForSidePulldown()
+                || shouldHideQs()
                 || (mKeyguardShowing && mKeyguardBypassController.getBypassEnabled())) {
             return false;
         }
@@ -2476,9 +2523,9 @@ public class NotificationPanelView extends PanelView implements
         mExpandingFromHeadsUp = false;
         setPanelScrimMinFraction(0.0f);
         if (isFullyCollapsed()) {
-            mSidePulldownQsOnly = false;
+            mShadeShowNotifications = false;
         }
-        updateSidePulldownVisibility();
+        updateShadeModeVisibility();
     }
 
     private void notifyListenersTrackingHeadsUp(ExpandableNotificationRow pickedChild) {
@@ -3327,6 +3374,11 @@ public class NotificationPanelView extends PanelView implements
             if (mQs instanceof QSFragment) {
                 mKeyguardStatusBar.setQSPanel(((QSFragment) mQs).getQsPanel());
             }
+            mQsNotificationsToggle = mQs.getView().findViewById(R.id.qs_notifications_toggle);
+            if (mQsNotificationsToggle != null) {
+                mQsNotificationsToggle.setOnClickListener(v -> toggleShadeMode());
+            }
+            updateShadeModeVisibility();
             updateQsExpansion();
         }
 
@@ -3337,6 +3389,7 @@ public class NotificationPanelView extends PanelView implements
             // panel, mQs will not need to be null cause it will be tied to the same lifecycle.
             if (fragment == mQs) {
                 mQs = null;
+                mQsNotificationsToggle = null;
             }
         }
     };

@@ -512,6 +512,12 @@
     <!-- Content description of the button for showing a notifications panel in the notification panel for accessibility (not shown on the screen). [CHAR LIMIT=NONE] -->
     <string name="accessibility_notifications_button">Notifications.</string>
 
+    <!-- Content description of the button that switches the shade to the notifications view. [CHAR LIMIT=NONE] -->
+    <string name="qs_show_notifications">Show notifications</string>
+
+    <!-- Content description of the button that switches the shade back to quick settings. [CHAR LIMIT=NONE] -->
+    <string name="qs_show_quick_settings">Show quick settings</string>
+
     <!-- Content description of overflow icon container of the notifications for accessibility (not shown on the screen)[CHAR LIMIT=NONE] -->
     <string name="accessibility_overflow_action">See all notifications</string>
 

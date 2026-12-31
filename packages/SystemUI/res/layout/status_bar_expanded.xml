@@ -98,4 +98,21 @@
         android:visibility="invisible"
         android:background="@drawable/qs_navbar_scrim" />
 
+    <com.android.systemui.statusbar.AlphaOptimizedImageView
+        android:id="@+id/qs_notifications_return"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="48dp"
+        android:background="@drawable/ripple_drawable"
+        android:clickable="true"
+        android:contentDescription="@string/qs_show_quick_settings"
+        android:elevation="4dp"
+        android:focusable="true"
+        android:padding="12dp"
+        android:src="@drawable/ic_qs_toggle_quicksettings"
+        android:tint="?android:attr/colorForeground"
+        android:visibility="invisible" />
+
 </com.android.systemui.statusbar.phone.NotificationPanelView>
