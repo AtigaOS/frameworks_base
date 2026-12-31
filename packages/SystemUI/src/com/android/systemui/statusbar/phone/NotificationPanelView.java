@@ -628,7 +628,9 @@ public class NotificationPanelView extends PanelView implements
                     0f, true /* onTop */, false /* animate */, true /* cancelAnimators */);
             mNotificationStackScroller.resetScrollPosition();
         } else {
-            expandWithQs();
+            cancelQsAnimation();
+            setQsExpansion(mQsMaxExpansionHeight);
+            requestPanelHeightUpdate();
         }
         updateShadeModeVisibility();
     }
