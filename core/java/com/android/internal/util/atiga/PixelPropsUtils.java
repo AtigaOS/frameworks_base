@@ -323,12 +323,13 @@ public final class PixelPropsUtils {
             if (UNSAFE != null && OFFSET_FIELD != null) {
                 try {
                     int offset = OFFSET_FIELD.getInt(field);
+                    Object base = field.getDeclaringClass();
                     if (field.getType() == int.class) {
-                        UNSAFE.putInt(field.getDeclaringClass(), offset, (Integer) coerced);
+                        UNSAFE.putInt(base, offset, (Integer) coerced);
                     } else if (field.getType() == long.class) {
-                        UNSAFE.putLong(field.getDeclaringClass(), offset, (Long) coerced);
+                        UNSAFE.putLong(base, offset, (Long) coerced);
                     } else {
-                        UNSAFE.putObject(field.getDeclaringClass(), offset, coerced);
+                        UNSAFE.putObject(base, offset, coerced);
                     }
                     dlog("Set prop " + key + " to " + value + " via Unsafe");
                     return;

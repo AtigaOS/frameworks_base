@@ -4879,61 +4879,6 @@ public final class Settings {
         public static final Validator SWIPE_TO_SCREENSHOT_VALIDATOR = BOOLEAN_VALIDATOR;
 
         /**
-         * Whether to use PixelProps spoof for google apps
-         * @hide
-         */
-        public static final String PI_PP_SPOOF = "pi_pp_spoof";
-
-        /** @hide */
-        public static final Validator PI_PP_SPOOF_VALIDATOR = BOOLEAN_VALIDATOR;
-
-        /**
-         * Whether to use spoof for photos
-         * @hide
-         */
-        public static final String PI_PHOTOS_SPOOF = "pi_photos_spoof";
-
-        /** @hide */
-        public static final Validator PI_PHOTOS_SPOOF_VALIDATOR = BOOLEAN_VALIDATOR;
-
-        /** @hide */
-        public static final String PI_PP_TARGETS = "pi_pp_targets";
-
-        /** @hide */
-        public static final Validator PI_PP_TARGETS_VALIDATOR = ANY_STRING_VALIDATOR;
-
-        /** @hide */
-        public static final String PI_PP_MODEL = "pi_pp_model";
-
-        /** @hide */
-        public static final Validator PI_PP_MODEL_VALIDATOR = ANY_STRING_VALIDATOR;
-
-        /** @hide */
-        public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
-
-        /** @hide */
-        public static final Validator SPOOF_PIF_CONFIG_VALIDATOR = ANY_STRING_VALIDATOR;
-
-        /** @hide */
-        public static final String SPOOF_ACTIVATED = "spoof_activated";
-
-        /** @hide */
-        public static final Validator SPOOF_ACTIVATED_VALIDATOR = ANY_STRING_VALIDATOR;
-
-        /** @hide */
-        public static final String PI_PIXEL_DEVICE_CACHE = "pi_pixel_device_cache";
-
-        /** @hide */
-        public static final Validator PI_PIXEL_DEVICE_CACHE_VALIDATOR = ANY_STRING_VALIDATOR;
-
-        /** @hide */
-        public static final String PI_PIXEL_STABLE_DEVICE_CACHE = "pi_pixel_stable_device_cache";
-
-        /** @hide */
-        public static final Validator PI_PIXEL_STABLE_DEVICE_CACHE_VALIDATOR =
-                ANY_STRING_VALIDATOR;
-
-        /**
          * @hide
          */
         public static final String STATUSBAR_BATTERY_BAR_BLEND_COLOR =
@@ -5184,14 +5129,14 @@ public final class Settings {
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_BLEND_COLOR);
             PRIVATE_SETTINGS.add(STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE);
             PRIVATE_SETTINGS.add(SWIPE_TO_SCREENSHOT);
-            PRIVATE_SETTINGS.add(PI_PP_SPOOF);
-            PRIVATE_SETTINGS.add(PI_PHOTOS_SPOOF);
-            PRIVATE_SETTINGS.add(PI_PP_TARGETS);
-            PRIVATE_SETTINGS.add(PI_PP_MODEL);
-            PRIVATE_SETTINGS.add(SPOOF_PIF_CONFIG);
-            PRIVATE_SETTINGS.add(SPOOF_ACTIVATED);
-            PRIVATE_SETTINGS.add(PI_PIXEL_DEVICE_CACHE);
-            PRIVATE_SETTINGS.add(PI_PIXEL_STABLE_DEVICE_CACHE);
+            PRIVATE_SETTINGS.add(Secure.PI_PP_SPOOF);
+            PRIVATE_SETTINGS.add(Secure.PI_PHOTOS_SPOOF);
+            PRIVATE_SETTINGS.add(Secure.PI_PP_TARGETS);
+            PRIVATE_SETTINGS.add(Secure.PI_PP_MODEL);
+            PRIVATE_SETTINGS.add(Secure.SPOOF_PIF_CONFIG);
+            PRIVATE_SETTINGS.add(Secure.SPOOF_ACTIVATED);
+            PRIVATE_SETTINGS.add(Secure.PI_PIXEL_DEVICE_CACHE);
+            PRIVATE_SETTINGS.add(Secure.PI_PIXEL_STABLE_DEVICE_CACHE);
         }
 
         /**
@@ -5331,15 +5276,6 @@ public final class Settings {
             VALIDATORS.put(STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE,
                     STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE_VALIDATOR);
             VALIDATORS.put(SWIPE_TO_SCREENSHOT, SWIPE_TO_SCREENSHOT_VALIDATOR);
-            VALIDATORS.put(PI_PP_SPOOF, PI_PP_SPOOF_VALIDATOR);
-            VALIDATORS.put(PI_PHOTOS_SPOOF, PI_PHOTOS_SPOOF_VALIDATOR);
-            VALIDATORS.put(PI_PP_TARGETS, PI_PP_TARGETS_VALIDATOR);
-            VALIDATORS.put(PI_PP_MODEL, PI_PP_MODEL_VALIDATOR);
-            VALIDATORS.put(SPOOF_PIF_CONFIG, SPOOF_PIF_CONFIG_VALIDATOR);
-            VALIDATORS.put(SPOOF_ACTIVATED, SPOOF_ACTIVATED_VALIDATOR);
-            VALIDATORS.put(PI_PIXEL_DEVICE_CACHE, PI_PIXEL_DEVICE_CACHE_VALIDATOR);
-            VALIDATORS.put(PI_PIXEL_STABLE_DEVICE_CACHE,
-                    PI_PIXEL_STABLE_DEVICE_CACHE_VALIDATOR);
         }
 
         /**
@@ -9565,6 +9501,61 @@ public final class Settings {
         private static final Validator TAP_GESTURE_VALIDATOR = BOOLEAN_VALIDATOR;
 
         /**
+         * Whether to use PixelProps spoof for google apps
+         * @hide
+         */
+        public static final String PI_PP_SPOOF = "pi_pp_spoof";
+
+        /** @hide */
+        public static final Validator PI_PP_SPOOF_VALIDATOR = BOOLEAN_VALIDATOR;
+
+        /**
+         * Whether to use spoof for photos
+         * @hide
+         */
+        public static final String PI_PHOTOS_SPOOF = "pi_photos_spoof";
+
+        /** @hide */
+        public static final Validator PI_PHOTOS_SPOOF_VALIDATOR = BOOLEAN_VALIDATOR;
+
+        /** @hide */
+        public static final String PI_PP_TARGETS = "pi_pp_targets";
+
+        /** @hide */
+        public static final Validator PI_PP_TARGETS_VALIDATOR = ANY_STRING_VALIDATOR;
+
+        /** @hide */
+        public static final String PI_PP_MODEL = "pi_pp_model";
+
+        /** @hide */
+        public static final Validator PI_PP_MODEL_VALIDATOR = ANY_STRING_VALIDATOR;
+
+        /** @hide */
+        public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
+
+        /** @hide */
+        public static final Validator SPOOF_PIF_CONFIG_VALIDATOR = ANY_STRING_VALIDATOR;
+
+        /** @hide */
+        public static final String SPOOF_ACTIVATED = "spoof_activated";
+
+        /** @hide */
+        public static final Validator SPOOF_ACTIVATED_VALIDATOR = ANY_STRING_VALIDATOR;
+
+        /** @hide */
+        public static final String PI_PIXEL_DEVICE_CACHE = "pi_pixel_device_cache";
+
+        /** @hide */
+        public static final Validator PI_PIXEL_DEVICE_CACHE_VALIDATOR = ANY_STRING_VALIDATOR;
+
+        /** @hide */
+        public static final String PI_PIXEL_STABLE_DEVICE_CACHE = "pi_pixel_stable_device_cache";
+
+        /** @hide */
+        public static final Validator PI_PIXEL_STABLE_DEVICE_CACHE_VALIDATOR =
+                ANY_STRING_VALIDATOR;
+
+        /**
          * This are the settings to be backed up.
          *
          * NOTE: Settings are backed up and restored in the order they appear
@@ -9898,6 +9889,15 @@ public final class Settings {
             VALIDATORS.put(AWARE_TAP_PAUSE_GESTURE_COUNT, NON_NEGATIVE_INTEGER_VALIDATOR);
             VALIDATORS.put(AWARE_TAP_PAUSE_TOUCH_COUNT, NON_NEGATIVE_INTEGER_VALIDATOR);
             VALIDATORS.put(TAP_GESTURE, TAP_GESTURE_VALIDATOR);
+            VALIDATORS.put(PI_PP_SPOOF, PI_PP_SPOOF_VALIDATOR);
+            VALIDATORS.put(PI_PHOTOS_SPOOF, PI_PHOTOS_SPOOF_VALIDATOR);
+            VALIDATORS.put(PI_PP_TARGETS, PI_PP_TARGETS_VALIDATOR);
+            VALIDATORS.put(PI_PP_MODEL, PI_PP_MODEL_VALIDATOR);
+            VALIDATORS.put(SPOOF_PIF_CONFIG, SPOOF_PIF_CONFIG_VALIDATOR);
+            VALIDATORS.put(SPOOF_ACTIVATED, SPOOF_ACTIVATED_VALIDATOR);
+            VALIDATORS.put(PI_PIXEL_DEVICE_CACHE, PI_PIXEL_DEVICE_CACHE_VALIDATOR);
+            VALIDATORS.put(PI_PIXEL_STABLE_DEVICE_CACHE,
+                    PI_PIXEL_STABLE_DEVICE_CACHE_VALIDATOR);
         }
 
         /**
