@@ -31,6 +31,7 @@ import android.graphics.Point;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
+import android.media.MediaCodecInfo;
 import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -41,6 +42,7 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.Size;
+import android.view.Display;
 import android.view.Surface;
 import android.widget.Toast;
 
@@ -65,6 +67,9 @@ public class RecordingService extends Service {
     private static final String EXTRA_PATH = "extra_path";
     private static final String EXTRA_USE_AUDIO = "extra_useAudio";
     private static final String EXTRA_SHOW_TAPS = "extra_showTaps";
+    private static final String EXTRA_LOW_QUALITY = "extra_lowQuality";
+    private static final String EXTRA_LONGER_DURATION = "extra_longerDuration";
+    private static final String EXTRA_HEVC = "extra_hevc";
     private static final int REQUEST_CODE = 2;
 
     private static final String ACTION_START = "com.android.systemui.screenrecord.START";
@@ -74,12 +79,22 @@ public class RecordingService extends Service {
     private static final String ACTION_CANCEL = "com.android.systemui.screenrecord.CANCEL";
     private static final String ACTION_SHARE = "com.android.systemui.screenrecord.SHARE";
     private static final String ACTION_DELETE = "com.android.systemui.screenrecord.DELETE";
+    public static final String ACTION_STATE_CHANGED =
+            "com.android.systemui.screenrecord.STATE_CHANGED";
+    public static final String EXTRA_STATE = "state";
+
+    private static boolean sIsRecording;
 
     private static final int TOTAL_NUM_TRACKS = 1;
-    private static final int VIDEO_BIT_RATE = 6000000;
     private static final int VIDEO_FRAME_RATE = 30;
+    private static final int VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO = 6;
+    private static final int LOW_VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO = 2;
+    private static final int LOW_VIDEO_FRAME_RATE = 25;
     private static final int AUDIO_BIT_RATE = 16;
     private static final int AUDIO_SAMPLE_RATE = 44100;
+    private static final int MAX_DURATION_MS = 60 * 60 * 1000;
+    private static final long MAX_FILESIZE_BYTES = 5000000000L;
+    private static final long MAX_FILESIZE_BYTES_LONGER = 16106100000L; // 15 GiB
 
     private MediaProjectionManager mMediaProjectionManager;
     private MediaProjection mMediaProjection;
@@ -90,27 +105,39 @@ public class RecordingService extends Service {
 
     private boolean mUseAudio;
     private boolean mShowTaps;
+    private boolean mLowQuality;
+    private boolean mLongerDuration;
+    private boolean mHevc;
+    private int mMaxRefreshRate;
+    private String mAvcProfileLevel;
     private File mTempFile;
 
     /**
      * Get an intent to start the recording service.
      *
-     * @param context    Context from the requesting activity
-     * @param resultCode The result code from {@link android.app.Activity#onActivityResult(int, int,
-     *                   android.content.Intent)}
-     * @param data       The data from {@link android.app.Activity#onActivityResult(int, int,
-     *                   android.content.Intent)}
-     * @param useAudio   True to enable microphone input while recording
-     * @param showTaps   True to make touches visible while recording
+     * @param context         Context from the requesting activity
+     * @param resultCode      The result code from {@link android.app.Activity#onActivityResult(int, int,
+     *                        android.content.Intent)}
+     * @param data            The data from {@link android.app.Activity#onActivityResult(int, int,
+     *                        android.content.Intent)}
+     * @param useAudio        True to enable microphone input while recording
+     * @param showTaps        True to make touches visible while recording
+     * @param lowQuality      True to record at lower quality (smaller file size)
+     * @param longerDuration  True to lift the duration limit and allow larger files
+     * @param hevc            True to use the HEVC video encoder
      */
     public static Intent getStartIntent(Context context, int resultCode, Intent data,
-            boolean useAudio, boolean showTaps) {
+            boolean useAudio, boolean showTaps, boolean lowQuality, boolean longerDuration,
+            boolean hevc) {
         return new Intent(context, RecordingService.class)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_RESULT_CODE, resultCode)
                 .putExtra(EXTRA_DATA, data)
                 .putExtra(EXTRA_USE_AUDIO, useAudio)
-                .putExtra(EXTRA_SHOW_TAPS, showTaps);
+                .putExtra(EXTRA_SHOW_TAPS, showTaps)
+                .putExtra(EXTRA_LOW_QUALITY, lowQuality)
+                .putExtra(EXTRA_LONGER_DURATION, longerDuration)
+                .putExtra(EXTRA_HEVC, hevc);
     }
 
     @Override
@@ -129,6 +156,9 @@ public class RecordingService extends Service {
                 int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED);
                 mUseAudio = intent.getBooleanExtra(EXTRA_USE_AUDIO, false);
                 mShowTaps = intent.getBooleanExtra(EXTRA_SHOW_TAPS, false);
+                mLowQuality = intent.getBooleanExtra(EXTRA_LOW_QUALITY, false);
+                mLongerDuration = intent.getBooleanExtra(EXTRA_LONGER_DURATION, false);
+                mHevc = intent.getBooleanExtra(EXTRA_HEVC, false);
                 Intent data = intent.getParcelableExtra(EXTRA_DATA);
                 if (data != null) {
                     mMediaProjection = mMediaProjectionManager.getMediaProjection(resultCode, data);
@@ -217,6 +247,8 @@ public class RecordingService extends Service {
 
         mMediaProjectionManager =
                 (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        mMaxRefreshRate = getResources().getInteger(R.integer.config_screenRecorderMaxFramerate);
+        mAvcProfileLevel = getResources().getString(R.string.config_screenRecorderAVCProfileLevel);
     }
 
     /**
@@ -241,10 +273,39 @@ public class RecordingService extends Service {
             DisplayMetrics metrics = getResources().getDisplayMetrics();
             int screenWidth = metrics.widthPixels;
             int screenHeight = metrics.heightPixels;
-            mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
+            DisplayManager dm = getSystemService(DisplayManager.class);
+            Display display = dm != null ? dm.getDisplay(Display.DEFAULT_DISPLAY) : null;
+            int refreshRate = mLowQuality ? LOW_VIDEO_FRAME_RATE
+                    : (display != null ? (int) display.getRefreshRate() : VIDEO_FRAME_RATE);
+            if (refreshRate <= 0) {
+                refreshRate = VIDEO_FRAME_RATE;
+            }
+            if (mMaxRefreshRate != 0 && refreshRate > mMaxRefreshRate) {
+                refreshRate = mMaxRefreshRate;
+            }
+            int resRatio = mLowQuality ? LOW_VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO
+                    : VIDEO_FRAME_RATE_TO_RESOLUTION_RATIO;
+            int vidBitRate = screenWidth * screenHeight * refreshRate / VIDEO_FRAME_RATE
+                    * resRatio;
+            long maxFilesize = mLongerDuration ? MAX_FILESIZE_BYTES_LONGER : MAX_FILESIZE_BYTES;
+            if (!mHevc) {
+                mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
+                mMediaRecorder.setVideoEncodingProfileLevel(
+                        MediaCodecInfo.CodecProfileLevel.AVCProfileMain,
+                        mLowQuality ? MediaCodecInfo.CodecProfileLevel.AVCLevel32
+                                : getAvcProfileLevelCodeByName(mAvcProfileLevel));
+            } else {
+                mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.HEVC);
+                mMediaRecorder.setVideoEncodingProfileLevel(
+                        MediaCodecInfo.CodecProfileLevel.HEVCProfileMain,
+                        mLowQuality ? MediaCodecInfo.CodecProfileLevel.HEVCHighTierLevel31
+                                : MediaCodecInfo.CodecProfileLevel.HEVCHighTierLevel41);
+            }
             mMediaRecorder.setVideoSize(screenWidth, screenHeight);
-            mMediaRecorder.setVideoFrameRate(VIDEO_FRAME_RATE);
-            mMediaRecorder.setVideoEncodingBitRate(VIDEO_BIT_RATE);
+            mMediaRecorder.setVideoFrameRate(refreshRate);
+            mMediaRecorder.setVideoEncodingBitRate(vidBitRate);
+            mMediaRecorder.setMaxDuration(mLongerDuration ? 0 : MAX_DURATION_MS);
+            mMediaRecorder.setMaxFileSize(maxFilesize);
 
             // Set up audio
             if (mUseAudio) {
@@ -270,6 +331,7 @@ public class RecordingService extends Service {
                     null);
 
             mMediaRecorder.start();
+            setRecordingState(true);
         } catch (IOException e) {
             Log.e(TAG, "Error starting screen recording: " + e.getMessage());
             e.printStackTrace();
@@ -387,6 +449,7 @@ public class RecordingService extends Service {
     }
 
     private void stopRecording() {
+        setRecordingState(false);
         setTapsVisible(false);
         mMediaRecorder.stop();
         mMediaRecorder.release();
@@ -436,7 +499,31 @@ public class RecordingService extends Service {
                 Settings.System.SHOW_TOUCHES, value);
     }
 
-    private static Intent getStopIntent(Context context) {
+    /**
+     * Match human-readable AVC level name to its constant value.
+     */
+    private int getAvcProfileLevelCodeByName(final String levelName) {
+        switch (levelName) {
+            case "3": return MediaCodecInfo.CodecProfileLevel.AVCLevel3;
+            case "3.1": return MediaCodecInfo.CodecProfileLevel.AVCLevel31;
+            case "3.2": return MediaCodecInfo.CodecProfileLevel.AVCLevel32;
+            case "4": return MediaCodecInfo.CodecProfileLevel.AVCLevel4;
+            case "4.1": return MediaCodecInfo.CodecProfileLevel.AVCLevel41;
+            default:
+            case "4.2": return MediaCodecInfo.CodecProfileLevel.AVCLevel42;
+        }
+    }
+
+    public static boolean isRecording() {
+        return sIsRecording;
+    }
+
+    private void setRecordingState(boolean recording) {
+        sIsRecording = recording;
+        sendBroadcast(new Intent(ACTION_STATE_CHANGED).putExtra(EXTRA_STATE, recording));
+    }
+
+    public static Intent getStopIntent(Context context) {
         return new Intent(context, RecordingService.class).setAction(ACTION_STOP);
     }
 

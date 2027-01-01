@@ -57,7 +57,13 @@ public final class Prefs {
             Key.SEEN_RINGER_GUIDANCE_COUNT,
             Key.QS_HAS_TURNED_OFF_MOBILE_DATA,
             Key.TOUCHED_RINGER_TOGGLE,
-            Key.HAS_SEEN_ODI_CAPTIONS_TOOLTIP
+            Key.HAS_SEEN_ODI_CAPTIONS_TOOLTIP,
+            Key.SCREENRECORD_SHOW_TAPS,
+            Key.SCREENRECORD_USE_AUDIO,
+            Key.SCREENRECORD_USE_LOW_QUALITY,
+            Key.SCREENRECORD_USE_LONGER_TIMEOUT,
+            Key.SCREENRECORD_SKIP_TIMER,
+            Key.SCREENRECORD_USE_HEVC
     })
     public @interface Key {
         @Deprecated
@@ -103,6 +109,12 @@ public final class Prefs {
         String QS_HAS_TURNED_OFF_MOBILE_DATA = "QsHasTurnedOffMobileData";
         String TOUCHED_RINGER_TOGGLE = "TouchedRingerToggle";
         String HAS_SEEN_ODI_CAPTIONS_TOOLTIP = "HasSeenODICaptionsTooltip";
+        String SCREENRECORD_SHOW_TAPS = "screenrecord_show_taps";
+        String SCREENRECORD_USE_AUDIO = "screenrecord_use_audio";
+        String SCREENRECORD_USE_LOW_QUALITY = "screenrecord_use_low_quality";
+        String SCREENRECORD_USE_LONGER_TIMEOUT = "screenrecord_use_longer_timeout";
+        String SCREENRECORD_SKIP_TIMER = "screenrecord_skip_timer";
+        String SCREENRECORD_USE_HEVC = "screenrecord_use_hevc";
     }
 
     public static boolean getBoolean(Context context, @Key String key, boolean defaultValue) {

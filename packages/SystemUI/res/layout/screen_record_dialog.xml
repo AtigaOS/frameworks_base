@@ -25,6 +25,38 @@
             android:layout_height="wrap_content"
             android:textAppearance="?android:attr/textAppearanceMedium"
             android:text="@string/screenrecord_taps_label"/>
+        <CheckBox
+            android:id="@+id/checkbox_low_quality"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:text="@string/screenrecord_lowquality_label"/>
+        <CheckBox
+            android:id="@+id/checkbox_longer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:text="@string/screenrecord_longer_timeout_switch_label"/>
+        <CheckBox
+            android:id="@+id/checkbox_skip_timer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:text="@string/screenrecord_skip_time_label"/>
+        <CheckBox
+            android:id="@+id/checkbox_hevc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:text="@string/screenrecord_hevc_switch_label"/>
+        <TextView
+            android:id="@+id/screenrecord_countdown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:visibility="gone"/>
         <Button
             android:id="@+id/record_button"
             android:layout_width="match_parent"

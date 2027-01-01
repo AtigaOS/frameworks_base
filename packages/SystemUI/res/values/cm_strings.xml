@@ -43,4 +43,11 @@
 
     <!-- Label for current user in power menu options dialog -->
     <string name="global_action_current_user">Current</string>
+
+    <!-- Screen record -->
+    <string name="quick_settings_screenrecord_label">Screen record</string>
+    <string name="screenrecord_lowquality_label">Lower quality</string>
+    <string name="screenrecord_longer_timeout_switch_label">Larger file size limit</string>
+    <string name="screenrecord_skip_time_label">Skip timer</string>
+    <string name="screenrecord_hevc_switch_label">HEVC encoding</string>
 </resources>
