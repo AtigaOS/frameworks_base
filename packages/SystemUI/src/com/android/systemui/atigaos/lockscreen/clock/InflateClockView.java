@@ -112,7 +112,7 @@ public class InflateClockView extends ViewGroup {
     }
 
     private void refreshBaseSizes() {
-        mLargeBaseSize = getResources().getDimension(R.dimen.widget_big_font_size) * 1.5f;
+        mLargeBaseSize = getResources().getDimension(R.dimen.widget_big_font_size) * 2.0f;
         mSmallBaseSize = getResources().getDimension(R.dimen.widget_small_font_size);
     }
 
