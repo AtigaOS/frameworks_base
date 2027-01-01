@@ -40,6 +40,7 @@ import com.android.internal.R;
 import com.android.internal.util.atiga.PixelDeviceRepository;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -324,13 +325,23 @@ public final class PixelPropsUtils {
                 try {
                     int offset = OFFSET_FIELD.getInt(field);
                     Object base = field.getDeclaringClass();
+                    String setter;
+                    Class<?> valueType;
                     if (field.getType() == int.class) {
-                        UNSAFE.putInt(base, offset, (Integer) coerced);
+                        setter = "putInt";
+                        valueType = int.class;
                     } else if (field.getType() == long.class) {
-                        UNSAFE.putLong(base, offset, (Long) coerced);
+                        setter = "putLong";
+                        valueType = long.class;
                     } else {
-                        UNSAFE.putObject(base, offset, coerced);
+                        setter = "putObject";
+                        valueType = Object.class;
                     }
+                    // The Android 10 core platform API stubs don't expose the Unsafe
+                    // field setters, so resolve them at runtime.
+                    Method put = Unsafe.class.getMethod(setter, Object.class, long.class,
+                            valueType);
+                    put.invoke(UNSAFE, base, (long) offset, coerced);
                     dlog("Set prop " + key + " to " + value + " via Unsafe");
                     return;
                 } catch (Throwable t) {
