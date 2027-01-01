@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.internal.util.halcyon;
+package com.android.internal.util.atiga;
 
 import android.app.ActivityTaskManager;
 import android.app.ActivityThread;
@@ -37,7 +37,7 @@ import android.util.ArraySet;
 import android.util.Log;
 
 import com.android.internal.R;
-import com.android.internal.util.halcyon.PixelDeviceRepository;
+import com.android.internal.util.atiga.PixelDeviceRepository;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;

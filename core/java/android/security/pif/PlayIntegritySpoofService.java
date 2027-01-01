@@ -18,7 +18,7 @@ import android.util.Base64;
 import android.util.JsonReader;
 import android.util.Log;
 
-import com.android.internal.util.halcyon.PixelDeviceRepository;
+import com.android.internal.util.atiga.PixelDeviceRepository;
 
 import java.io.IOException;
 import java.io.StringReader;

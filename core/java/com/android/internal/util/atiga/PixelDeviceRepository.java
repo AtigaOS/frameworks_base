@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package com.android.internal.util.halcyon;
+package com.android.internal.util.atiga;
 
 import android.content.Context;
 import android.provider.Settings;

@@ -32,7 +32,7 @@ import android.provider.Settings;
 import android.security.pif.PlayIntegritySpoofService;
 import android.util.Log;
 
-import com.android.internal.util.halcyon.PixelDeviceRepository;
+import com.android.internal.util.atiga.PixelDeviceRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
