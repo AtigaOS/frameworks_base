@@ -51,6 +51,9 @@ public class SpoofManager {
             Settings.Secure.SPOOF_PIF_CONFIG,
     };
 
+    // Settings > Device Spoofing switch. System setting, written by AtigaSettings.
+    private static final String PIF_ENABLED_KEY = "spoof_pif_enabled";
+
     // Spoofing stays off until the user opens Settings for the first time after
     // setup. The flag is persisted, so later boots start spoofing straight away;
     // a clean flash wipes /data and the flag with it.
@@ -113,6 +116,7 @@ public class SpoofManager {
     // the config getters below return null and GMS is left alone. Set once by
     // enableSpoofing() and persisted in ACTIVATED_KEY.
     private volatile boolean mActivated;
+    private volatile boolean mPifEnabled = true;
     private TaskStackListener mTaskListener;
 
     private final Map<String, String> mCache = new ConcurrentHashMap<>();
@@ -144,6 +148,10 @@ public class SpoofManager {
                 if (uri == null) return;
                 final String last = uri.getLastPathSegment();
                 if (last == null) return;
+                if (PIF_ENABLED_KEY.equals(last)) {
+                    onPifEnabledChanged();
+                    return;
+                }
                 refreshKey(last);
                 if (Settings.Secure.SPOOF_PIF_CONFIG.equals(last)) {
                     onPifConfigChanged();
@@ -156,6 +164,9 @@ public class SpoofManager {
                 mResolver.registerContentObserver(
                         Settings.Secure.getUriFor(key), false, mObserver, UserHandle.USER_ALL);
             }
+            mResolver.registerContentObserver(
+                    Settings.System.getUriFor(PIF_ENABLED_KEY), false, mObserver,
+                    UserHandle.USER_ALL);
         } catch (Throwable t) {
             Log.w(TAG, "Failed to register settings observer", t);
         }
@@ -166,8 +177,13 @@ public class SpoofManager {
         } catch (Throwable t) {
             mActivated = false;
         }
+        mPifEnabled = isPifEnabled();
         if (mActivated) {
-            stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
+            if (mPifEnabled) {
+                stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
+            } else {
+                clearPifPropOverrides();
+            }
         } else {
             Log.i(TAG, "Spoofing off until Settings is opened for the first time");
             registerSettingsWatcher();
@@ -238,7 +254,41 @@ public class SpoofManager {
         unregisterSettingsWatcher();
         Log.i(TAG, "Settings opened, enabling spoofing");
         PlayIntegritySpoofService.getInstance().loadConfig();
-        stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
+        if (mPifEnabled) {
+            stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
+        } else {
+            clearPifPropOverrides();
+        }
+        killGmsFamily();
+    }
+
+    private boolean isPifEnabled() {
+        try {
+            return Settings.System.getIntForUser(
+                    mResolver, PIF_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to read PIF enabled setting", t);
+            return true;
+        }
+    }
+
+    /**
+     * Called after the Device Spoofing switch changes. Off drops the staged PIF
+     * props and overrides and stops the GMS family so it falls back to the real
+     * device values; on stages the current config and restarts the GMS family.
+     */
+    private void onPifEnabledChanged() {
+        final boolean enabled = isPifEnabled();
+        if (enabled == mPifEnabled) return;
+        mPifEnabled = enabled;
+        Log.i(TAG, "PIF " + (enabled ? "enabled" : "disabled"));
+        if (!mActivated) return;
+        PlayIntegritySpoofService.getInstance().loadConfig();
+        if (enabled) {
+            stagePifPropOverrides(getCached(Settings.Secure.SPOOF_PIF_CONFIG));
+        } else {
+            clearPifPropOverrides();
+        }
         killGmsFamily();
     }
 
@@ -266,6 +316,7 @@ public class SpoofManager {
      * DroidGuard.
      */
     private void onPifConfigChanged() {
+        if (!mPifEnabled) return;
         final String config = getCached(Settings.Secure.SPOOF_PIF_CONFIG);
         if (config != null && !config.trim().isEmpty()) {
             if (mActivated) stagePifPropOverrides(config);
@@ -763,7 +814,7 @@ public class SpoofManager {
     }
 
     public String getPifConfig(int callingUid) {
-        if (!mActivated || !isPifCaller(callingUid)) {
+        if (!mActivated || !mPifEnabled || !isPifCaller(callingUid)) {
             return null;
         }
         return getCached(Settings.Secure.SPOOF_PIF_CONFIG);

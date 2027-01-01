@@ -146,6 +146,13 @@ public final class PlayIntegritySpoofService {
         mLastLoadAttempt = SystemClock.uptimeMillis();
         mBuildFields.clear();
         mConfigLoaded = false;
+        mVerboseLogs = 0;
+        mSpoofBuild = true;
+        mSpoofProvider = false;
+        mSpoofSignature = false;
+        mSpoofVendingFinger = "0";
+        mSpoofVendingSdk = 0;
+        mDebug = false;
 
         IActivityManager am = ActivityManager.getService();
         if (am == null) {
