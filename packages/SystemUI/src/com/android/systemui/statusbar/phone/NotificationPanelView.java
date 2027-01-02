@@ -2262,10 +2262,10 @@ public class NotificationPanelView extends PanelView implements
         }
         if (mQsExpandImmediate || mQsExpanded && !mQsTracking && mQsExpansionAnimator == null
                 && !mQsExpansionFromOverscroll) {
-            if (mQsExpandImmediate && !isCollapsing()
+            if (mQsExpandImmediate
                     && mBarState == StatusBarState.SHADE && !mShadeShowNotifications) {
-                // Open QS directly in its fully expanded state, without the collapse-to-expanded
-                // animation while the shade is being pulled down.
+                // Keep QS directly in its fully expanded state, without the
+                // collapse-to-expanded animation while the shade is opening or closing.
                 setQsExpansion(mQsMaxExpansionHeight);
             } else {
                 float t;
@@ -2546,6 +2546,10 @@ public class NotificationPanelView extends PanelView implements
         setPanelScrimMinFraction(0.0f);
         if (isFullyCollapsed()) {
             mShadeShowNotifications = false;
+            if (mQsExpanded) {
+                cancelQsAnimation();
+                setQsExpansion(mQsMinExpansionHeight);
+            }
         }
         updateShadeModeVisibility();
     }
