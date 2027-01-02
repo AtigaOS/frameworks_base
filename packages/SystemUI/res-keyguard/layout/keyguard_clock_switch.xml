@@ -65,5 +65,5 @@
         android:id="@+id/keyguard_status_area"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/clock_view" />
+        android:layout_alignParentTop="true" />
 </com.android.keyguard.KeyguardClockSwitch>

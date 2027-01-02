@@ -39,7 +39,7 @@ import java.util.Locale;
  */
 public class InflateClockView extends ViewGroup {
     private static final float OVERLAP_WIDTH = 0.32f;
-    private static final float OVERLAP_HEIGHT = 0.15f;
+    private static final float OVERLAP_HEIGHT = 0.22f;
     private static final float SMALL_OVERLAP = 0.30f;
     private static final float SMALL_COLON_OVERLAP = 0.20f;
     private static final float AOD_HORIZONTAL_TRANSLATE_RATIO = 0.15f;
@@ -112,7 +112,7 @@ public class InflateClockView extends ViewGroup {
     }
 
     private void refreshBaseSizes() {
-        mLargeBaseSize = getResources().getDimension(R.dimen.widget_big_font_size) * 2.0f;
+        mLargeBaseSize = getResources().getDimension(R.dimen.widget_big_font_size) * 1.8f;
         mSmallBaseSize = getResources().getDimension(R.dimen.widget_small_font_size);
     }
 
