@@ -2,6 +2,9 @@ package com.android.systemui.qs;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +33,12 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
     private int mCellMarginTop;
     private boolean mListening;
     protected int mMaxAllowedRows = 3;
+
+    private boolean mShowCard;
+    private float mCardPadding;
+    private float mCardRadius;
+    private final Paint mCardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mCardRect = new RectF();
 
     public TileLayout(Context context) {
         this(context, null);
@@ -89,6 +98,9 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
         mCellMarginTop = res.getDimensionPixelSize(R.dimen.qs_tile_margin_top);
         mSidePadding = res.getDimensionPixelOffset(R.dimen.qs_tile_layout_margin_side);
         mMaxAllowedRows = Math.max(1, getResources().getInteger(R.integer.quick_settings_max_rows));
+        mCardPadding = res.getDimensionPixelSize(R.dimen.qs_tile_card_padding);
+        mCardRadius = res.getDimensionPixelSize(R.dimen.qs_tile_card_corner_radius);
+        mCardPaint.setColor(mContext.getColor(R.color.qs_tile_card_background));
         if (mColumns != columns) {
             mColumns = columns;
             requestLayout();
@@ -182,6 +194,29 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
             final int right = left + mCellWidth;
             record.tileView.layout(left, top, right, top + record.tileView.getMeasuredHeight());
         }
+    }
+
+    public void setShowCard(boolean showCard) {
+        if (mShowCard == showCard) {
+            return;
+        }
+        mShowCard = showCard;
+        invalidate();
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        if (mShowCard && mRecords.size() >= 6 && mColumns >= 2 && mRows >= 2) {
+            final boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            final int col = isRtl ? mColumns - 2 : 0;
+            mCardRect.set(
+                    getColumnStart(col) - mCardPadding,
+                    getRowTop(0) - mCardPadding,
+                    getColumnStart(col + 1) + mCellWidth + mCardPadding,
+                    getRowTop(1) + mCellHeight + mCardPadding);
+            canvas.drawRoundRect(mCardRect, mCardRadius, mCardRadius, mCardPaint);
+        }
+        super.dispatchDraw(canvas);
     }
 
     @Override

@@ -437,9 +437,11 @@
     <!-- The size of the gesture span needed to activate the "pull" notification expansion -->
     <dimen name="pull_span_min">25dp</dimen>
 
-    <dimen name="qs_tile_height">116dp</dimen>
+    <dimen name="qs_tile_height">124dp</dimen>
     <dimen name="qs_tile_layout_margin_side">6dp</dimen>
-    <dimen name="qs_tile_margin_horizontal">12dp</dimen>
+    <dimen name="qs_tile_margin_horizontal">10dp</dimen>
+    <dimen name="qs_tile_card_padding">6dp</dimen>
+    <dimen name="qs_tile_card_corner_radius">24dp</dimen>
     <dimen name="qs_tile_margin_vertical">24dp</dimen>
     <dimen name="qs_tile_margin_top_bottom">12dp</dimen>
     <dimen name="qs_tile_margin_top_bottom_negative">-12dp</dimen>

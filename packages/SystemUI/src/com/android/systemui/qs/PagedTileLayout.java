@@ -164,6 +164,7 @@ public class PagedTileLayout extends ViewPager implements QSTileLayout {
         super.onFinishInflate();
         mPages.add((TilePage) LayoutInflater.from(getContext())
                 .inflate(R.layout.qs_paged_page, this, false));
+        mPages.get(0).setShowCard(true);
         mAdapter.notifyDataSetChanged();
     }
 
@@ -267,6 +268,9 @@ public class PagedTileLayout extends ViewPager implements QSTileLayout {
         while (mPages.size() > numPages) {
             if (DEBUG) Log.d(TAG, "Removing page");
             mPages.remove(mPages.size() - 1);
+        }
+        for (int i = 0; i < mPages.size(); i++) {
+            mPages.get(i).setShowCard(i == 0);
         }
         mPageIndicator.setNumPages(mPages.size());
         setAdapter(mAdapter);
