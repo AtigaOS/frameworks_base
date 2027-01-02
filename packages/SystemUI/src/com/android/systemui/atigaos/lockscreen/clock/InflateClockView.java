@@ -72,6 +72,7 @@ public class InflateClockView extends ViewGroup {
 
     private InflateClockColors mColors;
     private boolean mSmall;
+    private boolean mHasVisibleNotifications;
     private boolean mDozing;
     private float mDozeFraction;
     private float mCurrentTextSize;
@@ -112,8 +113,19 @@ public class InflateClockView extends ViewGroup {
     }
 
     private void refreshBaseSizes() {
-        mLargeBaseSize = getResources().getDimension(R.dimen.widget_big_font_size) * 3.2f;
+        final float largeScale = mHasVisibleNotifications ? 1.8f : 3.2f;
+        mLargeBaseSize = getResources().getDimension(R.dimen.widget_big_font_size) * largeScale;
         mSmallBaseSize = getResources().getDimension(R.dimen.widget_small_font_size);
+    }
+
+    public void setHasVisibleNotifications(boolean hasVisibleNotifications) {
+        if (mHasVisibleNotifications == hasVisibleNotifications) {
+            return;
+        }
+        mHasVisibleNotifications = hasVisibleNotifications;
+        refreshBaseSizes();
+        requestLayout();
+        invalidate();
     }
 
     public float getTextSize() {
