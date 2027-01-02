@@ -2548,6 +2548,11 @@ public class NotificationPanelView extends PanelView implements
 
     @Override
     public void expand(boolean animate) {
+        if (isFullyCollapsed() && mBarState == StatusBarState.SHADE
+                && mQsExpansionEnabled && !mShadeShowNotifications) {
+            mQsExpandImmediate = true;
+            mNotificationStackScroller.setShouldShowShelfOnly(true);
+        }
         super.expand(animate);
         setListening(true);
     }
@@ -2578,9 +2583,13 @@ public class NotificationPanelView extends PanelView implements
             mQsExpandImmediate = true;
             mNotificationStackScroller.setShouldShowShelfOnly(true);
         }
-        if (mOpenQsFromSide) {
+        final boolean openQsFromSide = mOpenQsFromSide;
+        if (openQsFromSide) {
             mOpenQsFromSide = false;
             MetricsLogger.count(mContext, COUNTER_PANEL_OPEN_QS, 1);
+        }
+        if (openQsFromSide || (mBarState == StatusBarState.SHADE
+                && mQsExpansionEnabled && !mShadeShowNotifications)) {
             mQsExpandImmediate = true;
             mNotificationStackScroller.setShouldShowShelfOnly(true);
             requestPanelHeightUpdate();
