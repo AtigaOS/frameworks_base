@@ -109,6 +109,12 @@ public class QSContainerImpl extends FrameLayout {
         int width = mQSPanel.getMeasuredWidth();
         int height = layoutParams.topMargin + layoutParams.bottomMargin
                 + mQSPanel.getMeasuredHeight() + getPaddingBottom();
+        // Stretch the QS canvas to the full screen height.
+        final int fullHeight = layoutParams.topMargin + layoutParams.bottomMargin
+                + maxQs + getPaddingBottom();
+        if (height < fullHeight) {
+            height = fullHeight;
+        }
         super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
         // QSCustomizer will always be the height of the screen, but do this after

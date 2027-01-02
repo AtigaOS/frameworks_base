@@ -2187,6 +2187,10 @@ public class NotificationPanelView extends PanelView implements
                 && x <= mQsFrame.getX() + mQsFrame.getWidth()
                 && y >= header.getTop() && y <= header.getBottom();
         if (mQsExpanded) {
+            if (shouldCloseShadeInsteadOfCollapsingQs()) {
+                // Let the panel itself handle closing gestures so QS stays fully expanded.
+                return false;
+            }
             return onHeader || (yDiff < 0 && isInQsArea(x, y));
         } else {
             return onHeader;
