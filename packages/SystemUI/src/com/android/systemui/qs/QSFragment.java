@@ -527,6 +527,13 @@ public class QSFragment extends LifecycleFragment implements QS, CommandQueue.Ca
     @Override
     public void onStateChanged(int newState) {
         mState = newState;
+        final boolean iosMode = newState == StatusBarState.SHADE;
+        if (mQSPanel != null) {
+            mQSPanel.setIosMode(iosMode);
+        }
+        if (mContainer != null) {
+            mContainer.setIosMode(iosMode);
+        }
         setKeyguardShowing(newState == StatusBarState.KEYGUARD);
     }
 }

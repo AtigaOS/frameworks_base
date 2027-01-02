@@ -50,6 +50,7 @@ public class QSContainerImpl extends FrameLayout {
 
     private int mSideMargins;
     private boolean mQsDisabled;
+    private boolean mIosMode;
 
     public QSContainerImpl(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -147,7 +148,7 @@ public class QSContainerImpl extends FrameLayout {
         if (disabled == mQsDisabled) return;
         mQsDisabled = disabled;
         setBackgroundGradientVisibility(getResources().getConfiguration());
-        mBackground.setVisibility(mQsDisabled ? View.GONE : View.VISIBLE);
+        mBackground.setVisibility(mQsDisabled || mIosMode ? View.GONE : View.VISIBLE);
     }
 
     private void updateResources() {
@@ -186,8 +187,17 @@ public class QSContainerImpl extends FrameLayout {
                 + mHeader.getHeight();
     }
 
+    public void setIosMode(boolean iosMode) {
+        if (mIosMode == iosMode) {
+            return;
+        }
+        mIosMode = iosMode;
+        setBackgroundGradientVisibility(getResources().getConfiguration());
+        mBackground.setVisibility(mQsDisabled || mIosMode ? View.GONE : View.VISIBLE);
+    }
+
     private void setBackgroundGradientVisibility(Configuration newConfig) {
-        if (newConfig.orientation == ORIENTATION_LANDSCAPE) {
+        if (newConfig.orientation == ORIENTATION_LANDSCAPE || mIosMode) {
             mBackgroundGradient.setVisibility(View.INVISIBLE);
             mStatusBarBackground.setVisibility(View.INVISIBLE);
         } else {

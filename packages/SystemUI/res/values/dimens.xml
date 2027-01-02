@@ -442,6 +442,15 @@
     <dimen name="qs_tile_margin_horizontal">10dp</dimen>
     <dimen name="qs_tile_card_padding">6dp</dimen>
     <dimen name="qs_tile_card_corner_radius">24dp</dimen>
+    <dimen name="ios_qs_side_padding">16dp</dimen>
+    <dimen name="ios_qs_top_padding">8dp</dimen>
+    <dimen name="ios_qs_bottom_padding">16dp</dimen>
+    <dimen name="ios_qs_tile_gap">10dp</dimen>
+    <dimen name="ios_qs_card_radius">28dp</dimen>
+    <dimen name="ios_qs_tile_inset">8dp</dimen>
+    <dimen name="ios_qs_icon_size">28dp</dimen>
+    <dimen name="ios_qs_notifications_button_size">40dp</dimen>
+    <dimen name="ios_qs_edge_margin">6dp</dimen>
     <dimen name="qs_tile_margin_vertical">24dp</dimen>
     <dimen name="qs_tile_margin_top_bottom">12dp</dimen>
     <dimen name="qs_tile_margin_top_bottom_negative">-12dp</dimen>

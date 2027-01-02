@@ -47,6 +47,7 @@ import com.android.systemui.plugins.qs.QSTileView;
 import com.android.systemui.qs.QSHost.Callback;
 import com.android.systemui.qs.customize.QSCustomizer;
 import com.android.systemui.qs.external.CustomTile;
+import com.android.systemui.qs.ios.IosControlCenter;
 import com.android.systemui.settings.BrightnessController;
 import com.android.systemui.settings.ToggleSliderView;
 import com.android.systemui.statusbar.policy.BrightnessMirrorController;
@@ -97,6 +98,8 @@ public class QSPanel extends LinearLayout implements Tunable, Callback, Brightne
 
     private BrightnessMirrorController mBrightnessMirrorController;
     private View mDivider;
+    private IosControlCenter mIosControlCenter;
+    private boolean mIosMode;
 
     public QSPanel(Context context) {
         this(context, null);
@@ -136,6 +139,37 @@ public class QSPanel extends LinearLayout implements Tunable, Callback, Brightne
         mBrightnessController = new BrightnessController(getContext(),
                 findViewById(R.id.brightness_slider));
         mDumpController = dumpController;
+
+        mIosControlCenter = new IosControlCenter(mContext);
+        mIosControlCenter.setVisibility(GONE);
+        addView(mIosControlCenter, new LayoutParams(LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT));
+    }
+
+    public void setIosMode(boolean iosMode) {
+        if (mIosMode == iosMode) {
+            return;
+        }
+        mIosMode = iosMode;
+        final int oldVisibility = iosMode ? GONE : VISIBLE;
+        mBrightnessView.setVisibility(oldVisibility);
+        if (mTileLayout != null) {
+            ((View) mTileLayout).setVisibility(oldVisibility);
+        }
+        if (mDivider != null) {
+            mDivider.setVisibility(oldVisibility);
+        }
+        if (mFooter != null && mFooter.getView() != null) {
+            mFooter.getView().setVisibility(oldVisibility);
+        }
+        mIosControlCenter.setVisibility(iosMode ? VISIBLE : GONE);
+        if (mTileLayout != null) {
+            mTileLayout.setListening(mListening && !mIosMode);
+        }
+        mIosControlCenter.setListening(mListening && mIosMode);
+        if (iosMode) {
+            mIosControlCenter.refreshState();
+        }
     }
 
     protected void addDivider() {
@@ -198,6 +232,9 @@ public class QSPanel extends LinearLayout implements Tunable, Callback, Brightne
         }
         for (TileRecord record : mRecords) {
             record.tile.removeCallbacks();
+        }
+        if (mIosControlCenter != null) {
+            mIosControlCenter.setListening(false);
         }
         if (mBrightnessMirrorController != null) {
             mBrightnessMirrorController.removeCallback(this);
@@ -272,6 +309,9 @@ public class QSPanel extends LinearLayout implements Tunable, Callback, Brightne
         mCustomizePanel = customizer;
         if (mCustomizePanel != null) {
             mCustomizePanel.setHost(mHost);
+        }
+        if (mIosControlCenter != null) {
+            mIosControlCenter.setHost(host);
         }
     }
 
@@ -368,7 +408,10 @@ public class QSPanel extends LinearLayout implements Tunable, Callback, Brightne
         if (mListening == listening) return;
         mListening = listening;
         if (mTileLayout != null) {
-            mTileLayout.setListening(listening);
+            mTileLayout.setListening(listening && !mIosMode);
+        }
+        if (mIosControlCenter != null) {
+            mIosControlCenter.setListening(listening && mIosMode);
         }
         if (mListening) {
             refreshAllTiles();
@@ -397,6 +440,9 @@ public class QSPanel extends LinearLayout implements Tunable, Callback, Brightne
             r.tile.refreshState();
         }
         mFooter.refreshState();
+        if (mIosControlCenter != null) {
+            mIosControlCenter.refreshState();
+        }
     }
 
     public void showDetailAdapter(boolean show, DetailAdapter adapter, int[] locationInWindow) {

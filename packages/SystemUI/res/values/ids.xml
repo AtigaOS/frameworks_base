@@ -141,5 +141,8 @@
 
     <!-- Global Actions Menu -->
     <item type="id" name="global_actions_view" />
+
+    <!-- iOS style control center -->
+    <item type="id" name="ios_notifications_toggle" />
 </resources>
 

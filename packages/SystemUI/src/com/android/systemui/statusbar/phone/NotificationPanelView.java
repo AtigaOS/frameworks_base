@@ -3417,6 +3417,10 @@ public class NotificationPanelView extends PanelView implements
             if (mQsNotificationsToggle != null) {
                 mQsNotificationsToggle.setOnClickListener(v -> toggleShadeMode());
             }
+            View iosNotificationsToggle = mQs.getView().findViewById(R.id.ios_notifications_toggle);
+            if (iosNotificationsToggle != null) {
+                iosNotificationsToggle.setOnClickListener(v -> toggleShadeMode());
+            }
             updateShadeModeVisibility();
             updateQsExpansion();
         }
