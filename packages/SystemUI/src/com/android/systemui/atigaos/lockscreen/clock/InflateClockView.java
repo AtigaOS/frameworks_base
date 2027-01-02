@@ -413,9 +413,11 @@ public class InflateClockView extends ViewGroup {
 
     private void measureChildren() {
         for (InflateDigitView digit : mDigits) {
+            digit.forceLayout();
             digit.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         }
+        mColon.forceLayout();
         mColon.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         mMaxDigitW = mDigits[0].getMeasuredWidth();
