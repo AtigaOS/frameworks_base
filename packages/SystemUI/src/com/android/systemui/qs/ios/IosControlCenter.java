@@ -17,9 +17,12 @@
 package com.android.systemui.qs.ios;
 
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.TypedArray;
+import android.media.AudioManager;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -66,6 +69,7 @@ public class IosControlCenter extends ViewGroup {
 
     private final ArrayList<Cell> mCells = new ArrayList<>();
     private final ArrayList<IosTileButton> mTileButtons = new ArrayList<>();
+    private final ArrayList<IosPillView> mTilePills = new ArrayList<>();
     private final Paint mCardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mSliderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
@@ -79,6 +83,14 @@ public class IosControlCenter extends ViewGroup {
     private int mCellW;
     private int mCellH;
     private ImageButton mNotificationsButton;
+    private final AudioManager mAudioManager;
+    private IosPillView mRingerPill;
+    private final BroadcastReceiver mRingerReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            updateRingerState();
+        }
+    };
 
     public IosControlCenter(Context context) {
         super(context);
@@ -100,6 +112,16 @@ public class IosControlCenter extends ViewGroup {
                 context.getString(R.string.ios_qs_camera));
         camera.setOnClickListener(v -> openCamera());
         addCell(camera, null, 0, 6, 1, 1);
+
+        mAudioManager = context.getSystemService(AudioManager.class);
+        mRingerPill = new IosPillView(context);
+        mRingerPill.setOnClickListener(v -> cycleRingerMode());
+        mRingerPill.setOnLongClickListener(v -> {
+            updateRingerState();
+            return true;
+        });
+        addCell(mRingerPill, null, 0, 3, 2, 1);
+        updateRingerState();
 
         mNotificationsButton = new ImageButton(context);
         mNotificationsButton.setId(R.id.ios_notifications_toggle);
@@ -136,6 +158,21 @@ public class IosControlCenter extends ViewGroup {
         addTileCell(host, "screenrecord", 3, 4);
         addTileCell(host, "cast", 2, 5);
         addTileCell(host, "location", 3, 5);
+        addPillCell(host, "dark", 0, 4);
+        addPillCell(host, "night", 0, 5);
+    }
+
+    private void addPillCell(QSTileHost host, String spec, int col, int row) {
+        QSTile tile = host.createTile(spec);
+        if (tile == null) {
+            return;
+        }
+        tile.setTileSpec(spec);
+        IosPillView pill = new IosPillView(getContext());
+        pill.bindTile(tile);
+        pill.setListening(mListening);
+        mTilePills.add(pill);
+        addCell(pill, null, col, row, 2, 1);
     }
 
     private void addTileCell(QSTileHost host, String spec, int col, int row) {
@@ -169,6 +206,20 @@ public class IosControlCenter extends ViewGroup {
             }
             mTileButtons.clear();
         }
+        if (!mTilePills.isEmpty()) {
+            final ArrayList<IosPillView> pills = new ArrayList<>(mTilePills);
+            for (IosPillView pill : pills) {
+                pill.destroy();
+                removeView(pill);
+                final ArrayList<Cell> copy = new ArrayList<>(mCells);
+                for (Cell cell : copy) {
+                    if (cell.view == pill) {
+                        mCells.remove(cell);
+                    }
+                }
+            }
+            mTilePills.clear();
+        }
     }
 
     public void setListening(boolean listening) {
@@ -179,12 +230,71 @@ public class IosControlCenter extends ViewGroup {
         for (IosTileButton button : mTileButtons) {
             button.setListening(listening);
         }
+        for (IosPillView pill : mTilePills) {
+            pill.setListening(listening);
+        }
     }
 
     public void refreshState() {
         for (IosTileButton button : mTileButtons) {
             button.refreshState();
         }
+        for (IosPillView pill : mTilePills) {
+            pill.refreshState();
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        getContext().registerReceiver(mRingerReceiver,
+                new IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION));
+        updateRingerState();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        try {
+            getContext().unregisterReceiver(mRingerReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
+    }
+
+    private void cycleRingerMode() {
+        final int mode = mAudioManager.getRingerMode();
+        final int next;
+        if (mode == AudioManager.RINGER_MODE_NORMAL) {
+            next = AudioManager.RINGER_MODE_VIBRATE;
+        } else if (mode == AudioManager.RINGER_MODE_VIBRATE) {
+            next = AudioManager.RINGER_MODE_SILENT;
+        } else {
+            next = AudioManager.RINGER_MODE_NORMAL;
+        }
+        mAudioManager.setRingerMode(next);
+        updateRingerState();
+    }
+
+    private void updateRingerState() {
+        if (mRingerPill == null || mAudioManager == null) {
+            return;
+        }
+        final int mode = mAudioManager.getRingerMode();
+        final int iconRes;
+        final int descRes;
+        if (mode == AudioManager.RINGER_MODE_SILENT) {
+            iconRes = R.drawable.ic_volume_ringer_mute;
+            descRes = R.string.ios_qs_ringer_silent;
+        } else if (mode == AudioManager.RINGER_MODE_VIBRATE) {
+            iconRes = R.drawable.ic_volume_ringer_vibrate;
+            descRes = R.string.ios_qs_ringer_vibrate;
+        } else {
+            iconRes = R.drawable.ic_volume_ringer;
+            descRes = R.string.ios_qs_ringer_normal;
+        }
+        mRingerPill.setExternalState(mode == AudioManager.RINGER_MODE_NORMAL, iconRes,
+                getContext().getString(R.string.ios_qs_ringer_mode),
+                getContext().getString(descRes));
     }
 
     private void openCamera() {
@@ -270,10 +380,6 @@ public class IosControlCenter extends ViewGroup {
         drawSlot(canvas, 0, 0, 2, 2, mCardPaint, mCardRadius);
         // Placeholder: media card (cols 2-3, rows 0-1).
         drawSlot(canvas, 2, 0, 2, 2, mCardPaint, mCardRadius);
-        // Placeholder: wide pills (ringer, theme, night light).
-        drawSlot(canvas, 0, 3, 2, 1, mCardPaint, mCardRadius);
-        drawSlot(canvas, 0, 4, 2, 1, mCardPaint, mCardRadius);
-        drawSlot(canvas, 0, 5, 2, 1, mCardPaint, mCardRadius);
         // Placeholder: vertical sliders (brightness, volume).
         drawSlot(canvas, 2, 2, 1, 2, mSliderPaint, -1);
         drawSlot(canvas, 3, 2, 1, 2, mSliderPaint, -1);

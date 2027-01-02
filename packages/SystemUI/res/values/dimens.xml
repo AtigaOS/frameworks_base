@@ -451,6 +451,10 @@
     <dimen name="ios_qs_icon_size">28dp</dimen>
     <dimen name="ios_qs_notifications_button_size">40dp</dimen>
     <dimen name="ios_qs_edge_margin">6dp</dimen>
+    <dimen name="ios_qs_pill_padding">18dp</dimen>
+    <dimen name="ios_qs_pill_icon_size">26dp</dimen>
+    <dimen name="ios_qs_pill_text_size">16sp</dimen>
+    <dimen name="ios_qs_pill_gap">10dp</dimen>
     <dimen name="qs_tile_margin_vertical">24dp</dimen>
     <dimen name="qs_tile_margin_top_bottom">12dp</dimen>
     <dimen name="qs_tile_margin_top_bottom_negative">-12dp</dimen>

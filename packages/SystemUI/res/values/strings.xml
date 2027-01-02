@@ -2508,5 +2508,9 @@
 
     <!-- iOS style control center -->
     <string name="ios_qs_camera">Camera</string>
+    <string name="ios_qs_ringer_mode">Ringer Mode</string>
+    <string name="ios_qs_ringer_normal">Ringer Mode: Normal</string>
+    <string name="ios_qs_ringer_vibrate">Ringer Mode: Vibrate</string>
+    <string name="ios_qs_ringer_silent">Ringer Mode: Silent</string>
 
 </resources>
