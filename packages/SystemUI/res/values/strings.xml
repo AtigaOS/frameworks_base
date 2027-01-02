@@ -2512,5 +2512,6 @@
     <string name="ios_qs_ringer_normal">Ringer Mode: Normal</string>
     <string name="ios_qs_ringer_vibrate">Ringer Mode: Vibrate</string>
     <string name="ios_qs_ringer_silent">Ringer Mode: Silent</string>
+    <string name="ios_qs_volume">Volume</string>
 
 </resources>

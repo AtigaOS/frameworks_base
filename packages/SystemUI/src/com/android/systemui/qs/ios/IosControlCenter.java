@@ -38,6 +38,8 @@ import android.widget.ImageView;
 import com.android.systemui.R;
 import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.qs.QSTileHost;
+import com.android.systemui.settings.BrightnessController;
+import com.android.systemui.settings.ToggleSlider;
 
 import java.util.ArrayList;
 
@@ -71,7 +73,6 @@ public class IosControlCenter extends ViewGroup {
     private final ArrayList<IosTileButton> mTileButtons = new ArrayList<>();
     private final ArrayList<IosPillView> mTilePills = new ArrayList<>();
     private final Paint mCardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mSliderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
     private final int mGap;
     private final float mCardRadius;
@@ -85,10 +86,22 @@ public class IosControlCenter extends ViewGroup {
     private ImageButton mNotificationsButton;
     private final AudioManager mAudioManager;
     private IosPillView mRingerPill;
+    private IosSliderView mBrightnessSlider;
+    private IosSliderView mVolumeSlider;
+    private BrightnessController mBrightnessController;
     private final BroadcastReceiver mRingerReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             updateRingerState();
+        }
+    };
+    private final BroadcastReceiver mVolumeReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final int stream = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1);
+            if (stream == AudioManager.STREAM_MUSIC) {
+                updateVolumeState();
+            }
         }
     };
 
@@ -101,7 +114,6 @@ public class IosControlCenter extends ViewGroup {
                 .getDimensionPixelSize(R.dimen.ios_qs_notifications_button_size);
         mEdgeMargin = context.getResources().getDimensionPixelSize(R.dimen.ios_qs_edge_margin);
         mCardPaint.setColor(context.getColor(R.color.ios_qs_card_background));
-        mSliderPaint.setColor(context.getColor(R.color.ios_qs_slider_background));
         final int side = context.getResources().getDimensionPixelSize(R.dimen.ios_qs_side_padding);
         final int top = context.getResources().getDimensionPixelSize(R.dimen.ios_qs_top_padding);
         final int bottom = context.getResources()
@@ -122,6 +134,30 @@ public class IosControlCenter extends ViewGroup {
         });
         addCell(mRingerPill, null, 0, 3, 2, 1);
         updateRingerState();
+
+        mBrightnessSlider = new IosSliderView(context);
+        mBrightnessSlider.setIcon(R.drawable.ic_ios_brightness);
+        mBrightnessSlider.setContentDescription(context.getString(
+                R.string.accessibility_brightness));
+        addCell(mBrightnessSlider, null, 2, 2, 1, 2);
+        mBrightnessController = new BrightnessController(context, mBrightnessSlider);
+
+        mVolumeSlider = new IosSliderView(context);
+        mVolumeSlider.setIcon(R.drawable.ic_volume_media);
+        mVolumeSlider.setContentDescription(context.getString(R.string.ios_qs_volume));
+        mVolumeSlider.setOnChangedListener(new ToggleSlider.Listener() {
+            @Override
+            public void onInit(ToggleSlider control) {
+            }
+
+            @Override
+            public void onChanged(ToggleSlider slider, boolean tracking, boolean automatic,
+                    int value, boolean stopTracking) {
+                mAudioManager.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
+            }
+        });
+        addCell(mVolumeSlider, null, 3, 2, 1, 2);
+        updateVolumeState();
 
         mNotificationsButton = new ImageButton(context);
         mNotificationsButton.setId(R.id.ios_notifications_toggle);
@@ -233,6 +269,16 @@ public class IosControlCenter extends ViewGroup {
         for (IosPillView pill : mTilePills) {
             pill.setListening(listening);
         }
+        if (mBrightnessController != null) {
+            if (listening) {
+                mBrightnessController.registerCallbacks();
+            } else {
+                mBrightnessController.unregisterCallbacks();
+            }
+        }
+        if (listening) {
+            updateVolumeState();
+        }
     }
 
     public void refreshState() {
@@ -249,7 +295,10 @@ public class IosControlCenter extends ViewGroup {
         super.onAttachedToWindow();
         getContext().registerReceiver(mRingerReceiver,
                 new IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION));
+        getContext().registerReceiver(mVolumeReceiver,
+                new IntentFilter(AudioManager.VOLUME_CHANGED_ACTION));
         updateRingerState();
+        updateVolumeState();
     }
 
     @Override
@@ -259,6 +308,18 @@ public class IosControlCenter extends ViewGroup {
             getContext().unregisterReceiver(mRingerReceiver);
         } catch (IllegalArgumentException ignored) {
         }
+        try {
+            getContext().unregisterReceiver(mVolumeReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
+    }
+
+    private void updateVolumeState() {
+        if (mVolumeSlider == null || mAudioManager == null) {
+            return;
+        }
+        mVolumeSlider.setMax(mAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        mVolumeSlider.setValue(mAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC));
     }
 
     private void cycleRingerMode() {
@@ -380,9 +441,6 @@ public class IosControlCenter extends ViewGroup {
         drawSlot(canvas, 0, 0, 2, 2, mCardPaint, mCardRadius);
         // Placeholder: media card (cols 2-3, rows 0-1).
         drawSlot(canvas, 2, 0, 2, 2, mCardPaint, mCardRadius);
-        // Placeholder: vertical sliders (brightness, volume).
-        drawSlot(canvas, 2, 2, 1, 2, mSliderPaint, -1);
-        drawSlot(canvas, 3, 2, 1, 2, mSliderPaint, -1);
         super.dispatchDraw(canvas);
     }
 }
