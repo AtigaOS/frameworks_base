@@ -2251,22 +2251,29 @@ public class NotificationPanelView extends PanelView implements
         }
         if (mQsExpandImmediate || mQsExpanded && !mQsTracking && mQsExpansionAnimator == null
                 && !mQsExpansionFromOverscroll) {
-            float t;
-            if (mKeyguardShowing) {
-
-                // On Keyguard, interpolate the QS expansion linearly to the panel expansion
-                t = expandedHeight / (getMaxPanelHeight());
+            if (mQsExpandImmediate && !isCollapsing()
+                    && mBarState == StatusBarState.SHADE && !mShadeShowNotifications) {
+                // Open QS directly in its fully expanded state, without the collapse-to-expanded
+                // animation while the shade is being pulled down.
+                setQsExpansion(mQsMaxExpansionHeight);
             } else {
-                // In Shade, interpolate linearly such that QS is closed whenever panel height is
-                // minimum QS expansion + minStackHeight
-                float panelHeightQsCollapsed = mNotificationStackScroller.getIntrinsicPadding()
-                        + mNotificationStackScroller.getLayoutMinHeight();
-                float panelHeightQsExpanded = calculatePanelHeightQsExpanded();
-                t = (expandedHeight - panelHeightQsCollapsed)
-                        / (panelHeightQsExpanded - panelHeightQsCollapsed);
+                float t;
+                if (mKeyguardShowing) {
+
+                    // On Keyguard, interpolate the QS expansion linearly to the panel expansion
+                    t = expandedHeight / (getMaxPanelHeight());
+                } else {
+                    // In Shade, interpolate linearly such that QS is closed whenever panel height
+                    // is minimum QS expansion + minStackHeight
+                    float panelHeightQsCollapsed = mNotificationStackScroller.getIntrinsicPadding()
+                            + mNotificationStackScroller.getLayoutMinHeight();
+                    float panelHeightQsExpanded = calculatePanelHeightQsExpanded();
+                    t = (expandedHeight - panelHeightQsCollapsed)
+                            / (panelHeightQsExpanded - panelHeightQsCollapsed);
+                }
+                setQsExpansion(mQsMinExpansionHeight
+                        + t * (mQsMaxExpansionHeight - mQsMinExpansionHeight));
             }
-            setQsExpansion(mQsMinExpansionHeight
-                    + t * (mQsMaxExpansionHeight - mQsMinExpansionHeight));
         }
         updateExpandedHeight(expandedHeight);
         updateHeader();
