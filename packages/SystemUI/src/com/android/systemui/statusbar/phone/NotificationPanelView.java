@@ -1090,6 +1090,10 @@ public class NotificationPanelView extends PanelView implements
      * @param animateAway Do not stop when QS becomes QQS. Fling until QS isn't visible anymore.
      */
     public void animateCloseQs(boolean animateAway) {
+        if (!animateAway && shouldCloseShadeInsteadOfCollapsingQs()) {
+            collapse(false /* delayed */, 1.0f /* speedUpFactor */);
+            return;
+        }
         if (mQsExpansionAnimator != null) {
             if (!mQsAnimatorExpand) {
                 return;
@@ -1280,8 +1284,15 @@ public class NotificationPanelView extends PanelView implements
         final boolean expandsQs = flingExpandsQs(vel);
         if (expandsQs) {
             logQsSwipeDown(y);
+        } else if (!isCancelMotionEvent && shouldCloseShadeInsteadOfCollapsingQs()) {
+            collapse(false /* delayed */, 1.0f /* speedUpFactor */);
+            return;
         }
         flingSettings(vel, expandsQs && !isCancelMotionEvent ? FLING_EXPAND : FLING_COLLAPSE);
+    }
+
+    private boolean shouldCloseShadeInsteadOfCollapsingQs() {
+        return mBarState == StatusBarState.SHADE && !mShadeShowNotifications;
     }
 
     private void logQsSwipeDown(float y) {
