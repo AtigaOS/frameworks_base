@@ -69,6 +69,11 @@ public class KeyguardClockPositionAlgorithm {
     private boolean mHasVisibleNotifs;
 
     /**
+     * Whether or not the clock should be vertically centered when there are no notifications.
+     */
+    private boolean mCenterClock;
+
+    /**
      * Height of notification stack: Sum of height of each notification.
      */
     private int mNotificationStackHeight;
@@ -145,6 +150,15 @@ public class KeyguardClockPositionAlgorithm {
             float panelExpansion, int parentHeight, int keyguardStatusHeight, int clockPreferredY,
             boolean hasCustomClock, boolean hasVisibleNotifs, float dark, float emptyDragAmount,
             boolean bypassEnabled, int unlockedStackScrollerPadding) {
+        setup(minTopMargin, maxShadeBottom, notificationStackHeight, panelExpansion, parentHeight,
+                keyguardStatusHeight, clockPreferredY, hasCustomClock, hasVisibleNotifs, dark,
+                emptyDragAmount, bypassEnabled, unlockedStackScrollerPadding, false);
+    }
+
+    public void setup(int minTopMargin, int maxShadeBottom, int notificationStackHeight,
+            float panelExpansion, int parentHeight, int keyguardStatusHeight, int clockPreferredY,
+            boolean hasCustomClock, boolean hasVisibleNotifs, float dark, float emptyDragAmount,
+            boolean bypassEnabled, int unlockedStackScrollerPadding, boolean centerClock) {
         mMinTopMargin = minTopMargin + mContainerTopPadding;
         mMaxShadeBottom = maxShadeBottom;
         mNotificationStackHeight = notificationStackHeight;
@@ -158,6 +172,7 @@ public class KeyguardClockPositionAlgorithm {
         mEmptyDragAmount = emptyDragAmount;
         mBypassEnabled = bypassEnabled;
         mUnlockedStackScrollerPadding = unlockedStackScrollerPadding;
+        mCenterClock = centerClock;
     }
 
     public void run(Result result) {
@@ -195,6 +210,9 @@ public class KeyguardClockPositionAlgorithm {
      * @return Clock Y in pixels.
      */
     public int getExpandedClockPosition() {
+        if (mCenterClock && !mHasVisibleNotifs) {
+            return getPreferredClockY();
+        }
         final int availableHeight = mMaxShadeBottom - mMinTopMargin;
         final int containerCenter = mMinTopMargin + availableHeight / 2;
 

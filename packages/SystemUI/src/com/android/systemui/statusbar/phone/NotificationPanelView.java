@@ -926,7 +926,8 @@ public class NotificationPanelView extends PanelView implements
             int clockPreferredY = mKeyguardStatusView.getClockPreferredY(totalHeight);
             boolean bypassEnabled = mKeyguardBypassController.getBypassEnabled();
             final boolean hasVisibleNotifications =
-                    !bypassEnabled && mNotificationStackScroller.getVisibleNotificationCount() != 0;
+                    !bypassEnabled && mNotificationStackScroller
+                            .getVisibleNotificationCount(true /* excludeBatteryMonitor */) != 0;
             mKeyguardStatusView.setHasVisibleNotifications(hasVisibleNotifications);
             mClockPositionAlgorithm.setup(
                     mStatusBarMinHeight,
@@ -942,7 +943,8 @@ public class NotificationPanelView extends PanelView implements
                     mInterpolatedDarkAmount,
                     mEmptyDragAmount,
                     bypassEnabled,
-                    getUnlockedStackScrollerPadding());
+                    getUnlockedStackScrollerPadding(),
+                    mKeyguardStatusView.hasInflateClock());
             mClockPositionAlgorithm.run(mClockPositionResult);
             PropertyAnimator.setProperty(mKeyguardStatusView, AnimatableProperty.X,
                     mClockPositionResult.clockX, CLOCK_ANIMATION_PROPERTIES, animateClock);

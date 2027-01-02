@@ -77,6 +77,7 @@ public class KeyguardStatusView extends GridLayout implements
     private int mIconTopMargin;
     private int mIconTopMarginWithHeader;
     private boolean mShowingHeader;
+    private int mDateTopTarget;
 
     private KeyguardUpdateMonitorCallback mInfoCallback = new KeyguardUpdateMonitorCallback() {
 
@@ -146,6 +147,35 @@ public class KeyguardStatusView extends GridLayout implements
         return mClockView.hasCustomClock();
     }
 
+    public boolean hasInflateClock() {
+        return mClockView != null && mClockView.hasInflateClock();
+    }
+
+    @Override
+    public void setY(float y) {
+        super.setY(y);
+        updateDatePosition();
+    }
+
+    private int getLayoutTopRelativeToThis(View view) {
+        int top = 0;
+        View v = view;
+        while (v != null && v != this) {
+            top += v.getTop();
+            android.view.ViewParent parent = v.getParent();
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return top;
+    }
+
+    private void updateDatePosition() {
+        if (mKeyguardSlice == null) {
+            return;
+        }
+        final int localTop = getLayoutTopRelativeToThis(mKeyguardSlice);
+        mKeyguardSlice.setTranslationY(mDateTopTarget - getY() - localTop);
+    }
+
     /**
      * Set whether or not the lock screen is showing notifications.
      */
@@ -195,6 +225,7 @@ public class KeyguardStatusView extends GridLayout implements
         mOwnerInfo = findViewById(R.id.owner_info);
         mKeyguardSlice = findViewById(R.id.keyguard_status_area);
         mTextColor = mClockView.getCurrentTextColor();
+        updateDatePosition();
 
         mKeyguardSlice.setContentChangeListener(this::onSliceContentChanged);
         onSliceContentChanged();
@@ -232,6 +263,7 @@ public class KeyguardStatusView extends GridLayout implements
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         layoutOwnerInfo();
+        updateDatePosition();
     }
 
     @Override
@@ -244,6 +276,9 @@ public class KeyguardStatusView extends GridLayout implements
             mOwnerInfo.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     getResources().getDimensionPixelSize(R.dimen.widget_label_font_size));
         }
+        mDateTopTarget = getResources().getDimensionPixelSize(
+                com.android.internal.R.dimen.status_bar_height)
+                + getResources().getDimensionPixelSize(R.dimen.keyguard_clock_top_margin);
         loadBottomMargin();
     }
 

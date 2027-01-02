@@ -141,6 +141,7 @@ import com.android.systemui.statusbar.policy.HeadsUpUtil;
 import com.android.systemui.statusbar.policy.ScrollAdapter;
 import com.android.systemui.tuner.TunerService;
 import com.android.systemui.util.Assert;
+import com.android.systemui.util.NotificationChannels;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -1237,10 +1238,22 @@ public class NotificationStackScrollLayout extends ViewGroup implements ScrollAd
      * Returns best effort count of visible notifications.
      */
     public int getVisibleNotificationCount() {
+        return getVisibleNotificationCount(false);
+    }
+
+    public int getVisibleNotificationCount(boolean excludeBatteryMonitor) {
         int count = 0;
         for (int i = 0; i < getChildCount(); i++) {
             final View child = getChildAt(i);
             if (child.getVisibility() != View.GONE && child instanceof ExpandableNotificationRow) {
+                if (excludeBatteryMonitor) {
+                    StatusBarNotification sbn =
+                            ((ExpandableNotificationRow) child).getStatusBarNotification();
+                    if (sbn != null && NotificationChannels.BATTERY_MONITOR.equals(
+                            sbn.getNotification().getChannelId())) {
+                        continue;
+                    }
+                }
                 count++;
             }
         }

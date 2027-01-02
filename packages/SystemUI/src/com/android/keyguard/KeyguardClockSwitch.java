@@ -195,6 +195,18 @@ public class KeyguardClockSwitch extends RelativeLayout {
         return mClockPlugin != null;
     }
 
+    public boolean hasInflateClock() {
+        return mInflateClock != null;
+    }
+
+    public int getClockCenterY() {
+        if (mInflateClock == null) {
+            return 0;
+        }
+        return Math.round(mSmallClockFrame.getTop() + mInflateClock.getTop()
+                + mInflateClock.getHeight() / 2f);
+    }
+
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
@@ -408,6 +420,8 @@ public class KeyguardClockSwitch extends RelativeLayout {
     int getPreferredY(int totalHeight) {
         if (mClockPlugin != null) {
             return mClockPlugin.getPreferredY(totalHeight);
+        } else if (mInflateClock != null) {
+            return Math.max(0, totalHeight / 2 - getClockCenterY());
         } else {
             return totalHeight / 2;
         }
